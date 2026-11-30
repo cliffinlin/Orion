@@ -261,7 +261,7 @@ public class QQFinance extends StockDataProvider {
 			}
 
 			defaultValue = getAvailableHistoryLength(stockData.getPeriod());
-			if (TextUtils.isEmpty(stockData.getCreated()) || (defaultValue == klineArray.size())) {
+			if (TextUtils.isEmpty(stockData.getCreated()) || (klineArray.size() >= defaultValue)) {
 				mStockDatabaseManager.deleteStockData(stockData.getSE(), stockData.getCode(), stockData.getPeriod());
 				bulkInsert = true;
 			}
@@ -537,7 +537,8 @@ public class QQFinance extends StockDataProvider {
 	}
 
 	private int getDownloadStockDataLength(StockData stockData) {
-		if (stockData == null) return 0;
+		int result = 0;
+		if (stockData == null) return result;
 
 		Cursor cursor = null;
 		try {
@@ -557,7 +558,7 @@ public class QQFinance extends StockDataProvider {
 			if (Market.isTradingHours()) {
 				int scheduleMinutes = Market.getScheduleMinutes();
 				if (scheduleMinutes != 0) {
-					int result = 1;
+					result = 1;
 					switch (period) {
 						case Period.MIN60:
 							result += scheduleMinutes / Constant.MIN60;
@@ -571,20 +572,17 @@ public class QQFinance extends StockDataProvider {
 						case Period.MIN5:
 							result += scheduleMinutes / Constant.MIN5;
 							break;
-						default:
-							return defaultValue;
 					}
-					return result;
 				}
 			} else {
-				return defaultValue;
+				result = defaultValue;
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
 		} finally {
 			mStockDatabaseManager.closeCursor(cursor);
 		}
-		return 0;
+		return result;
 	}
 
 	private int getAvailableHistoryLength(String period) {

@@ -73,23 +73,8 @@ public class SinaFinance extends StockDataProvider {
 		return InstanceHolder.INSTANCE;
 	}
 
-	public int getAvailableHistoryLength(String period) {
-		if (TextUtils.equals(period, Period.MONTH)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_MONTH;
-		} else if (TextUtils.equals(period, Period.WEEK)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_WEEK;
-		} else if (TextUtils.equals(period, Period.DAY)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_DAY;
-		} else if (TextUtils.equals(period, Period.MIN60)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_MIN60;
-		} else if (TextUtils.equals(period, Period.MIN30)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_MIN30;
-		} else if (TextUtils.equals(period, Period.MIN15)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_MIN15;
-		} else if (TextUtils.equals(period, Period.MIN5)) {
-			return Config.DOWNLOAD_HISTORY_LENGTH_MIN5;
-		}
-		return 0;
+	private static class InstanceHolder {
+		static final IStockDataProvider INSTANCE = new SinaFinance();
 	}
 
 	public String getStockInformationURLString(Stock stock) {
@@ -181,63 +166,6 @@ public class SinaFinance extends StockDataProvider {
 		return urlString;
 	}
 
-	private int getDownloadStockDataLength(StockData stockData) {
-		int result = 0;
-
-		if (stockData == null) {
-			return result;
-		}
-
-		Cursor cursor = null;
-		try {
-			String period = stockData.getPeriod();
-			int defaultValue = getAvailableHistoryLength(period);
-			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(stockData.getSE(), stockData.getCode(), period);
-			String sortOrder = DatabaseContract.ORDER_DATE_TIME_ASC;
-			cursor = mStockDatabaseManager.queryStockData(selection, null,
-					sortOrder);
-			if (cursor == null || cursor.getCount() == 0 || cursor.getCount() == 1) {
-				return defaultValue;
-			}
-
-			cursor.moveToLast();
-			stockData.set(cursor);
-
-			if (Market.isTradingHours()) {
-				int scheduleMinutes = Market.getScheduleMinutes();
-				if (scheduleMinutes != 0) {
-					result = 1;
-
-					switch (period) {
-						case Period.MIN60:
-							result += scheduleMinutes
-									/ Constant.MIN60;
-							break;
-						case Period.MIN30:
-							result += scheduleMinutes
-									/ Constant.MIN30;
-							break;
-						case Period.MIN15:
-							result += scheduleMinutes
-									/ Constant.MIN15;
-							break;
-						case Period.MIN5:
-							result += scheduleMinutes
-									/ Constant.MIN5;
-							break;
-					}
-				}
-			} else {
-				result = defaultValue;
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-		} finally {
-			mStockDatabaseManager.closeCursor(cursor);
-		}
-
-		return result;
-	}
 
 	@Override
 	public int downloadStockHSA() {
@@ -1648,8 +1576,64 @@ public class SinaFinance extends StockDataProvider {
 		return result;
 	}
 
-	private static class InstanceHolder {
-		private static final IStockDataProvider INSTANCE = new SinaFinance();
+	private int getDownloadStockDataLength(StockData stockData) {
+		int result = 0;
+		if (stockData == null) return result;
+
+		Cursor cursor = null;
+		try {
+			String period = stockData.getPeriod();
+			int defaultValue = getAvailableHistoryLength(period);
+			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(
+					stockData.getSE(), stockData.getCode(), period);
+			cursor = mStockDatabaseManager.queryStockData(selection, null,
+					DatabaseContract.ORDER_DATE_TIME_ASC);
+			if (cursor == null || cursor.getCount() <= 1) {
+				return defaultValue;
+			}
+
+			cursor.moveToLast();
+			stockData.set(cursor);
+
+			if (Market.isTradingHours()) {
+				int scheduleMinutes = Market.getScheduleMinutes();
+				if (scheduleMinutes != 0) {
+					result = 1;
+					switch (period) {
+						case Period.MIN60:
+							result += scheduleMinutes / Constant.MIN60;
+							break;
+						case Period.MIN30:
+							result += scheduleMinutes / Constant.MIN30;
+							break;
+						case Period.MIN15:
+							result += scheduleMinutes / Constant.MIN15;
+							break;
+						case Period.MIN5:
+							result += scheduleMinutes / Constant.MIN5;
+							break;
+					}
+				}
+			} else {
+				result = defaultValue;
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			mStockDatabaseManager.closeCursor(cursor);
+		}
+		return result;
+	}
+
+	private int getAvailableHistoryLength(String period) {
+		if (TextUtils.equals(period, Period.MONTH)) return Config.DOWNLOAD_HISTORY_LENGTH_MONTH;
+		if (TextUtils.equals(period, Period.WEEK)) return Config.DOWNLOAD_HISTORY_LENGTH_WEEK;
+		if (TextUtils.equals(period, Period.DAY)) return Config.DOWNLOAD_HISTORY_LENGTH_DAY;
+		if (TextUtils.equals(period, Period.MIN60)) return Config.DOWNLOAD_HISTORY_LENGTH_MIN60;
+		if (TextUtils.equals(period, Period.MIN30)) return Config.DOWNLOAD_HISTORY_LENGTH_MIN30;
+		if (TextUtils.equals(period, Period.MIN15)) return Config.DOWNLOAD_HISTORY_LENGTH_MIN15;
+		if (TextUtils.equals(period, Period.MIN5)) return Config.DOWNLOAD_HISTORY_LENGTH_MIN5;
+		return 0;
 	}
 
 	public class StockInfo {
