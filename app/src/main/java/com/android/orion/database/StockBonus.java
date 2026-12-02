@@ -104,7 +104,7 @@ public class StockBonus extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -121,7 +121,7 @@ public class StockBonus extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -138,7 +138,7 @@ public class StockBonus extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getDate() {
@@ -155,7 +155,7 @@ public class StockBonus extends DatabaseTable {
 		}
 
 		setDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DATE)));
 	}
 
 	public double getDividend() {
@@ -172,7 +172,7 @@ public class StockBonus extends DatabaseTable {
 		}
 
 		setDividend(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIVIDEND)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIVIDEND)));
 	}
 
 	public String getRDate() {
@@ -189,7 +189,7 @@ public class StockBonus extends DatabaseTable {
 		}
 
 		setRDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_R_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_R_DATE)));
 	}
 
 	public Calendar getCalendar() {

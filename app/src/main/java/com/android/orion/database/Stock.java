@@ -503,7 +503,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setClasses(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CLASSES)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CLASSES)));
 	}
 
 	public String getSE() {
@@ -520,7 +520,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -537,7 +537,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getSeCode() {
@@ -562,7 +562,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getPinyin() {
@@ -579,7 +579,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setPinyin(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PINYIN)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PINYIN)));
 	}
 
 	public int getFlag() {
@@ -596,7 +596,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setFlag(cursor.getInt(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_FLAG)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_FLAG)));
 	}
 
 	public double getPrice() {
@@ -613,7 +613,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setPrice(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PRICE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PRICE)));
 	}
 
 	public double getChange() {
@@ -630,7 +630,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setChange(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CHANGE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CHANGE)));
 	}
 
 	public double getNet() {
@@ -647,7 +647,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setNet(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET)));
 	}
 
 	public long getVolume() {
@@ -664,7 +664,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setVolume(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_VOLUME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_VOLUME)));
 	}
 
 	public double getValue() {
@@ -681,7 +681,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setValue(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_VALUE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_VALUE)));
 	}
 
 	public long getLocked() {
@@ -698,7 +698,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setLocked(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_LOCKED)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_LOCKED)));
 	}
 
 	public long getQuota() {
@@ -715,7 +715,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setQuota(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_QUOTA)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_QUOTA)));
 	}
 
 	public  long getTrading() {
@@ -732,7 +732,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setTrading(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TRADING)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TRADING)));
 	}
 
 	public long getHold() {
@@ -749,7 +749,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setHold(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_HOLD)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_HOLD)));
 	}
 
 	public double getCost() {
@@ -766,7 +766,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setCost(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_COST)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_COST)));
 	}
 
 	public double getProfit() {
@@ -783,7 +783,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setProfit(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PROFIT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PROFIT)));
 	}
 
 	public double getBonus() {
@@ -800,7 +800,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setBonus(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BONUS)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BONUS)));
 	}
 
 	public double getBonusInYear() {
@@ -817,7 +817,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setBonusInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BONUS_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BONUS_IN_YEAR)));
 	}
 
 	public double getValuation() {
@@ -834,7 +834,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setValuation(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_VALUATION)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_VALUATION)));
 	}
 
 	public double getShare() {
@@ -851,7 +851,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SHARE)));
 	}
 
 	public double getMarkerValue() {
@@ -868,7 +868,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setMarketValue(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MARKET_VALUE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MARKET_VALUE)));
 	}
 
 	public double getMainBusinessIncome() {
@@ -885,7 +885,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setMainBusinessIncome(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME)));
 	}
 
 	public double getMainBusinessIncomeInYear() {
@@ -902,7 +902,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setMainBusinessIncomeInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME_IN_YEAR)));
 	}
 
 	public double getDebtToNetAssetsRatio() {
@@ -920,7 +920,7 @@ public class Stock extends DatabaseTable {
 
 		setDebtToNetAssetsRatio(cursor
 				.getDouble(cursor
-						.getColumnIndex(DatabaseContract.COLUMN_DEBT_TO_NET_ASSETS_RATIO)));
+						.getColumnIndexOrThrow(DatabaseContract.COLUMN_DEBT_TO_NET_ASSETS_RATIO)));
 	}
 
 	public double getBookValuePerShare() {
@@ -937,7 +937,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setBookValuePerShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BOOK_VALUE_PER_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BOOK_VALUE_PER_SHARE)));
 	}
 
 	public double getCashFlowPerShare() {
@@ -954,7 +954,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setCashFlowPerShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CASH_FLOW_PER_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CASH_FLOW_PER_SHARE)));
 	}
 
 	public double getNetProfit() {
@@ -971,7 +971,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setNetProfit(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT)));
 	}
 
 	public double getNetProfitInYear() {
@@ -988,7 +988,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setNetProfitInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_IN_YEAR)));
 	}
 
 	public double getNetProfitMargin() {
@@ -1005,7 +1005,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setNetProfitMargin(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_MARGIN)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_MARGIN)));
 	}
 
 	public double getNetProfitPerShare() {
@@ -1022,7 +1022,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setNetProfitPerShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE)));
 	}
 
 	public double getNetProfitPerShareInYear() {
@@ -1040,7 +1040,7 @@ public class Stock extends DatabaseTable {
 
 		setNetProfitPerShareInYear(cursor
 				.getDouble(cursor
-						.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE_IN_YEAR)));
+						.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE_IN_YEAR)));
 	}
 
 	public double getRate() {
@@ -1057,7 +1057,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setRate(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_RATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_RATE)));
 	}
 
 	public double getRoi() {
@@ -1074,7 +1074,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setRoi(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_ROI)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_ROI)));
 	}
 
 	public double getIR() {
@@ -1091,7 +1091,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setIR(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_IR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_IR)));
 	}
 
 	public double getIRR() {
@@ -1108,7 +1108,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setIRR(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_IRR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_IRR)));
 	}
 
 	public double getRoe() {
@@ -1125,7 +1125,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setRoe(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_ROE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_ROE)));
 	}
 
 	public double getPe() {
@@ -1142,7 +1142,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setPe(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PE)));
 	}
 
 	public double getPb() {
@@ -1159,7 +1159,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setPb(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PB)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PB)));
 	}
 
 	public double getDividend() {
@@ -1176,7 +1176,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setDividend(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIVIDEND)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIVIDEND)));
 	}
 
 	public double getDividendInYear() {
@@ -1193,7 +1193,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setDividendInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIVIDEND_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIVIDEND_IN_YEAR)));
 	}
 
 	public double getYield() {
@@ -1210,7 +1210,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setYield(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_YIELD)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_YIELD)));
 	}
 
 	public double getYieldInYear() {
@@ -1227,7 +1227,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setYieldInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_YIELD_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_YIELD_IN_YEAR)));
 	}
 
 	public double getDividendRatio() {
@@ -1244,7 +1244,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setDividendRatio(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIVIDEND_RATIO)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIVIDEND_RATIO)));
 	}
 
 	public double getDividendRatioInYear() {
@@ -1261,7 +1261,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setDividendRatioInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIVIDEND_RATIO_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIVIDEND_RATIO_IN_YEAR)));
 	}
 
 	public String getRDate() {
@@ -1278,7 +1278,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setRDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_R_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_R_DATE)));
 	}
 
 	public String getStatus() {
@@ -1295,7 +1295,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setStatus(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_STATUS)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_STATUS)));
 	}
 
 	public long getBuyVolume() {
@@ -1320,7 +1320,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setBuyProfit(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BUY_PROFIT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BUY_PROFIT)));
 	}
 
 	public long getSellVolume() {
@@ -1345,7 +1345,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setSellProfit(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SELL_PROFIT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SELL_PROFIT)));
 	}
 
 	public void setTrendThumbnail(byte[] trendThumbnail, int flag) {
@@ -1381,7 +1381,7 @@ public class Stock extends DatabaseTable {
 			return;
 		}
 		setShortTrendThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SHORT_TREND_THUMBNAIL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SHORT_TREND_THUMBNAIL)));
 	}
 
 	public byte[] getShortRadarThumbnail() {
@@ -1397,7 +1397,7 @@ public class Stock extends DatabaseTable {
 			return;
 		}
 		setShortRadarThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SHORT_RADAR_THUMBNAIL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SHORT_RADAR_THUMBNAIL)));
 	}
 
 	public byte[] getMediumTrendThumbnail() {
@@ -1413,7 +1413,7 @@ public class Stock extends DatabaseTable {
 			return;
 		}
 		setMediumTrendThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MEDIUM_TREND_THUMBNAIL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MEDIUM_TREND_THUMBNAIL)));
 	}
 
 	public byte[] getMediumRadarThumbnail() {
@@ -1429,7 +1429,7 @@ public class Stock extends DatabaseTable {
 			return;
 		}
 		setMediumRadarThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MEDIUM_RADAR_THUMBNAIL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MEDIUM_RADAR_THUMBNAIL)));
 	}
 
 	public byte[] getLongTrendThumbnail() {
@@ -1445,7 +1445,7 @@ public class Stock extends DatabaseTable {
 			return;
 		}
 		setLongTrendThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_LONG_TREND_THUMBNAIL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_LONG_TREND_THUMBNAIL)));
 	}
 
 	public byte[] getLongRadarThumbnail() {
@@ -1461,7 +1461,7 @@ public class Stock extends DatabaseTable {
 			return;
 		}
 		setLongRadarThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_LONG_RADAR_THUMBNAIL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_LONG_RADAR_THUMBNAIL)));
 	}
 
 	public byte[] getPeriodThumbnail(String period) {
@@ -1486,7 +1486,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setSignal(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SIGNAL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SIGNAL)));
 	}
 
 	public double getTee() {
@@ -1503,7 +1503,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setTee(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TEE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TEE)));
 	}
 
 	public long getHedgeable() {
@@ -1520,7 +1520,7 @@ public class Stock extends DatabaseTable {
 		}
 
 		setHedgeable(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_HEDGEABLE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_HEDGEABLE)));
 	}
 
 	public void addFlag(int flag) {

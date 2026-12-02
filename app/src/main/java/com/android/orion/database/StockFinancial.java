@@ -175,7 +175,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -192,7 +192,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -209,7 +209,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getDate() {
@@ -226,7 +226,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DATE)));
 	}
 
 	public double getBookValuePerShare() {
@@ -243,7 +243,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setBookValuePerShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BOOK_VALUE_PER_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BOOK_VALUE_PER_SHARE)));
 	}
 
 	public double getCashFlowPerShare() {
@@ -260,7 +260,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setCashFlowPerShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CASH_FLOW_PER_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CASH_FLOW_PER_SHARE)));
 	}
 
 	public double getMainBusinessIncome() {
@@ -277,7 +277,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setMainBusinessIncome(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME)));
 	}
 
 	public double getMainBusinessIncomeInYear() {
@@ -294,7 +294,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setMainBusinessIncomeInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MAIN_BUSINESS_INCOME_IN_YEAR)));
 	}
 
 	public double getFinancialExpenses() {
@@ -311,7 +311,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setFinancialExpenses(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_FINANCIAL_EXPENSES)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_FINANCIAL_EXPENSES)));
 	}
 
 	public double getNetProfit() {
@@ -328,7 +328,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setNetProfit(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT)));
 	}
 
 	public double getNetProfitInYear() {
@@ -345,7 +345,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setNetProfitInYear(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_IN_YEAR)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_IN_YEAR)));
 	}
 
 	public double getNetProfitMargin() {
@@ -362,7 +362,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setNetProfitMargin(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_MARGIN)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_MARGIN)));
 	}
 
 	public double getShare() {
@@ -379,7 +379,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SHARE)));
 	}
 
 	public double getDebtToNetAssetsRatio() {
@@ -397,7 +397,7 @@ public class StockFinancial extends DatabaseTable {
 
 		setDebtToNetAssetsRatio(cursor
 				.getDouble(cursor
-						.getColumnIndex(DatabaseContract.COLUMN_DEBT_TO_NET_ASSETS_RATIO)));
+						.getColumnIndexOrThrow(DatabaseContract.COLUMN_DEBT_TO_NET_ASSETS_RATIO)));
 	}
 
 	public double getNetProfitPerShare() {
@@ -414,7 +414,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setNetProfitPerShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE)));
 	}
 
 	public double getNetProfitPerShareInYear() {
@@ -432,7 +432,7 @@ public class StockFinancial extends DatabaseTable {
 
 		setNetProfitPerShareInYear(cursor
 				.getDouble(cursor
-						.getColumnIndex(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE_IN_YEAR)));
+						.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET_PROFIT_PER_SHARE_IN_YEAR)));
 	}
 
 	public double getRate() {
@@ -449,7 +449,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setRate(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_RATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_RATE)));
 	}
 
 	public double getRoe() {
@@ -466,7 +466,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setRoe(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_ROE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_ROE)));
 	}
 
 	public double getDividendRatio() {
@@ -483,7 +483,7 @@ public class StockFinancial extends DatabaseTable {
 		}
 
 		setDividendRatio(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIVIDEND_RATIO)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIVIDEND_RATIO)));
 	}
 
 	public void setupNetProfitMargin() {

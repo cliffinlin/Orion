@@ -20,6 +20,8 @@ public class Period {
 	public static final int MONTH_IN_MINUTES = 7200;
 	public static final int WEEK_IN_MINUTES = 1680;
 	public static final int DAY_IN_MINUTES = 240;
+	public static final int MIN120_IN_MINUTES = 120;
+	public static final int MIN90_IN_MINUTES = 90;
 	public static final int MIN60_IN_MINUTES = 60;
 	public static final int MIN30_IN_MINUTES = 30;
 	public static final int MIN15_IN_MINUTES = 15;
@@ -28,19 +30,27 @@ public class Period {
 	public static final String MONTH = "month";
 	public static final String WEEK = "week";
 	public static final String DAY = "day";
+	public static final String MIN120 = "min120";
+	public static final String MIN90 = "min90";
 	public static final String MIN60 = "min60";
 	public static final String MIN30 = "min30";
 	public static final String MIN15 = "min15";
 	public static final String MIN5 = "min5";
 
-	public static final String[] PERIODS = {MONTH, WEEK, DAY, MIN60, MIN30, MIN15, MIN5};
-	public static final String[] PERIODS_R = {MIN5, MIN15, MIN30, MIN60, DAY, WEEK, MONTH};
+	public static final String[] PERIODS = {MONTH, WEEK, DAY, MIN120, MIN90, MIN60, MIN30, MIN15, MIN5};
+	public static final String[] PERIODS_R = {MIN5, MIN15, MIN30, MIN60, MIN90, MIN120, DAY, WEEK, MONTH};
+
+	// 老版本（database version 1）持久化的等级/趋势字符串只有 7 位，且 min120/min90 尚未插入。
+	// 读取时必须按老顺序解析，否则原有 target level 会整体错位。
+	private static final String[] LEGACY_PERIODS = {MONTH, WEEK, DAY, MIN60, MIN30, MIN15, MIN5};
 	private static final Set<String> PERIOD_SET = new HashSet<>(Arrays.asList(PERIODS));
-	private static final Set<String> MINUTE_PERIOD_SET = new HashSet<>(Arrays.asList(MIN60, MIN30, MIN15, MIN5));
+	private static final Set<String> MINUTE_PERIOD_SET = new HashSet<>(Arrays.asList(MIN120, MIN90, MIN60, MIN30, MIN15, MIN5));
 	private static final Map<String, Integer> PERIOD_IN_MINUTES_MAP = new HashMap<String, Integer>() {{
 		put(MONTH, MONTH_IN_MINUTES);
 		put(WEEK, WEEK_IN_MINUTES);
 		put(DAY, DAY_IN_MINUTES);
+		put(MIN120, MIN120_IN_MINUTES);
+		put(MIN90, MIN90_IN_MINUTES);
 		put(MIN60, MIN60_IN_MINUTES);
 		put(MIN30, MIN30_IN_MINUTES);
 		put(MIN15, MIN15_IN_MINUTES);
@@ -95,14 +105,23 @@ public class Period {
 		return MINUTE_PERIOD_SET.contains(period);
 	}
 
+	// 数据源不提供这两个周期的历史数据，统一由 5 分钟数据合成。
+	public static boolean isSynthesizedPeriod(String period) {
+		return TextUtils.equals(period, MIN120) || TextUtils.equals(period, MIN90);
+	}
+
 	public static int indexOf(String period) {
+		return indexOf(period, PERIODS);
+	}
+
+	private static int indexOf(String period, String[] periods) {
 		int index = 0;
-		if (TextUtils.isEmpty(period)) {
+		if (TextUtils.isEmpty(period) || periods == null) {
 			return index;
 		}
 
-		for (int i = 0; i < PERIODS.length; i++) {
-			if (TextUtils.equals(period, PERIODS[i])) {
+		for (int i = 0; i < periods.length; i++) {
+			if (TextUtils.equals(period, periods[i])) {
 				index = i;
 				break;
 			}
@@ -139,7 +158,7 @@ public class Period {
 			return;
 		}
 		setThumbnail(cursor.getBlob(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PERIOD_THUMBNAIL(mName))));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PERIOD_THUMBNAIL(mName))));
 	}
 
 	public int getShortLevel() {
@@ -156,7 +175,7 @@ public class Period {
 		}
 
 		String levelString = cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SHORT_LEVEL));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SHORT_LEVEL));
 
 		setShortLevel(fromLevelString(levelString));
 	}
@@ -175,7 +194,7 @@ public class Period {
 		}
 
 		String levelString = cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MEDIUM_LEVEL));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MEDIUM_LEVEL));
 
 		setMediumLevel(fromLevelString(levelString));
 	}
@@ -194,17 +213,36 @@ public class Period {
 		}
 
 		String levelString = cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_LONG_LEVEL));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_LONG_LEVEL));
 
 		setLongLevel(fromLevelString(levelString));
 	}
 
 	public int fromLevelString(String levelString) {
 		int result = 0;
-		if (TextUtils.isEmpty(levelString) || levelString.length() != PERIODS.length) {
+		if (TextUtils.isEmpty(levelString)) {
 			return result;
 		}
-		return Integer.parseInt(levelString.substring(indexOf(mName), indexOf(mName) + 1));
+
+		int index;
+		if (levelString.length() == PERIODS.length) {
+			index = indexOf(mName);
+		} else if (levelString.length() == LEGACY_PERIODS.length) {
+			index = indexOf(mName, LEGACY_PERIODS);
+			// 老数据里没有 min120/min90，按“无目标级别”处理。
+			if (!TextUtils.equals(mName, LEGACY_PERIODS[index])) {
+				return result;
+			}
+		} else {
+			return result;
+		}
+
+		try {
+			result = Integer.parseInt(levelString.substring(index, index + 1));
+		} catch (NumberFormatException e) {
+			result = 0;
+		}
+		return result;
 	}
 
 	public String getTrend() {
@@ -221,17 +259,30 @@ public class Period {
 		}
 
 		String trendString = cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TREND));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TREND));
 
 		setTrend(fromTrendString(trendString));
 	}
 
 	public String fromTrendString(String trendString) {
 		String result = StockTrend.TREND_NONE;
-		if (TextUtils.isEmpty(trendString) || trendString.length() != PERIODS.length) {
+		if (TextUtils.isEmpty(trendString)) {
 			return result;
 		}
-		return trendString.substring(indexOf(mName), indexOf(mName) + 1);
+
+		int index;
+		if (trendString.length() == PERIODS.length) {
+			index = indexOf(mName);
+		} else if (trendString.length() == LEGACY_PERIODS.length) {
+			index = indexOf(mName, LEGACY_PERIODS);
+			if (!TextUtils.equals(mName, LEGACY_PERIODS[index])) {
+				return result;
+			}
+		} else {
+			return result;
+		}
+
+		return trendString.substring(index, index + 1);
 	}
 
 	public Radar getRadar(int level) {

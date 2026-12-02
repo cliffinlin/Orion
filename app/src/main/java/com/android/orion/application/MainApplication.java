@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.Environment;
 
 import com.android.orion.config.Config;
+import com.android.orion.setting.Setting;
 import com.android.orion.utility.Logger;
 import com.android.orion.utility.Utility;
 
@@ -33,6 +34,9 @@ public class MainApplication extends Application {
 		mContext = getApplicationContext();
 		mInstance = this;
 		Log = Logger.getLogger();
+
+		// 在任何页面/服务读取 Config 之前加载用户选择的 K 线数据源。
+		Setting.applyProvider();
 
 		java.io.File appDir = getExternalFilesDir(null);
 		if (appDir != null) {

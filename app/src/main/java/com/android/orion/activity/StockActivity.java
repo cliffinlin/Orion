@@ -74,6 +74,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	TextView mTextViewMonthNet;
 	TextView mTextViewWeekNet;
 	TextView mTextViewDayNet;
+	TextView mTextViewMin120Net;
+	TextView mTextViewMin90Net;
 	TextView mTextViewMin60Net;
 	TextView mTextViewMin30Net;
 	TextView mTextViewMin15Net;
@@ -81,6 +83,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	LevelPicker mLevelPickerMonth;
 	LevelPicker mLevelPickerWeek;
 	LevelPicker mLevelPickerDay;
+	LevelPicker mLevelPickerMin120;
+	LevelPicker mLevelPickerMin90;
 	LevelPicker mLevelPickerMin60;
 	LevelPicker mLevelPickerMin30;
 	LevelPicker mLevelPickerMin15;
@@ -88,6 +92,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	ImageView mImageViewMonthTarget;
 	ImageView mImageViewWeekTarget;
 	ImageView mImageViewDayTarget;
+	ImageView mImageViewMin120Target;
+	ImageView mImageViewMin90Target;
 	ImageView mImageViewMin60Target;
 	ImageView mImageViewMin30Target;
 	ImageView mImageViewMin15Target;
@@ -104,6 +110,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	LinearLayout mLayoutMonthPicker;
 	LinearLayout mLayoutWeekPicker;
 	LinearLayout mLayoutDayPicker;
+	LinearLayout mLayoutMin120Picker;
+	LinearLayout mLayoutMin90Picker;
 	LinearLayout mLayoutMin60Picker;
 	LinearLayout mLayoutMin30Picker;
 	LinearLayout mLayoutMin15Picker;
@@ -167,6 +175,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mTextViewMonthNet = findViewById(R.id.textview_month_net);
 		mTextViewWeekNet = findViewById(R.id.textview_week_net);
 		mTextViewDayNet = findViewById(R.id.textview_day_net);
+		mTextViewMin120Net = findViewById(R.id.textview_min120_net);
+		mTextViewMin90Net = findViewById(R.id.textview_min90_net);
 		mTextViewMin60Net = findViewById(R.id.textview_min60_net);
 		mTextViewMin30Net = findViewById(R.id.textview_min30_net);
 		mTextViewMin15Net = findViewById(R.id.textview_min15_net);
@@ -174,6 +184,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLevelPickerMonth = findViewById(R.id.target_level_picker_month);
 		mLevelPickerWeek = findViewById(R.id.target_level_picker_week);
 		mLevelPickerDay = findViewById(R.id.target_level_picker_day);
+		mLevelPickerMin120 = findViewById(R.id.target_level_picker_min120);
+		mLevelPickerMin90 = findViewById(R.id.target_level_picker_min90);
 		mLevelPickerMin60 = findViewById(R.id.target_level_picker_min60);
 		mLevelPickerMin30 = findViewById(R.id.target_level_picker_min30);
 		mLevelPickerMin15 = findViewById(R.id.target_level_picker_min15);
@@ -181,6 +193,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mImageViewMonthTarget = findViewById(R.id.imageview_month_target);
 		mImageViewWeekTarget = findViewById(R.id.imageview_week_target);
 		mImageViewDayTarget = findViewById(R.id.imageview_day_target);
+		mImageViewMin120Target = findViewById(R.id.imageview_min120_target);
+		mImageViewMin90Target = findViewById(R.id.imageview_min90_target);
 		mImageViewMin60Target = findViewById(R.id.imageview_min60_target);
 		mImageViewMin30Target = findViewById(R.id.imageview_min30_target);
 		mImageViewMin15Target = findViewById(R.id.imageview_min15_target);
@@ -198,6 +212,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLayoutMonthPicker = findViewById(R.id.layout_month_picker);
 		mLayoutWeekPicker = findViewById(R.id.layout_week_picker);
 		mLayoutDayPicker = findViewById(R.id.layout_day_picker);
+		mLayoutMin120Picker = findViewById(R.id.layout_min120_picker);
+		mLayoutMin90Picker = findViewById(R.id.layout_min90_picker);
 		mLayoutMin60Picker = findViewById(R.id.layout_min60_picker);
 		mLayoutMin30Picker = findViewById(R.id.layout_min30_picker);
 		mLayoutMin15Picker = findViewById(R.id.layout_min15_picker);
@@ -217,6 +233,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mImageViewMonthTarget.setOnClickListener(this);
 		mImageViewWeekTarget.setOnClickListener(this);
 		mImageViewDayTarget.setOnClickListener(this);
+		mImageViewMin120Target.setOnClickListener(this);
+		mImageViewMin90Target.setOnClickListener(this);
 		mImageViewMin60Target.setOnClickListener(this);
 		mImageViewMin30Target.setOnClickListener(this);
 		mImageViewMin15Target.setOnClickListener(this);
@@ -757,6 +775,14 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLevelPickerDay.setMaxValue(StockTrend.LEVEL_TREND_LINE);
 		mLevelPickerDay.setTargetValue(mStock.getTargetLevel(Period.DAY));
 
+		mLevelPickerMin120.setMinValue(StockTrend.LEVEL_NONE);
+		mLevelPickerMin120.setMaxValue(StockTrend.LEVEL_TREND_LINE);
+		mLevelPickerMin120.setTargetValue(mStock.getTargetLevel(Period.MIN120));
+
+		mLevelPickerMin90.setMinValue(StockTrend.LEVEL_NONE);
+		mLevelPickerMin90.setMaxValue(StockTrend.LEVEL_TREND_LINE);
+		mLevelPickerMin90.setTargetValue(mStock.getTargetLevel(Period.MIN90));
+
 		mLevelPickerMin60.setMinValue(StockTrend.LEVEL_NONE);
 		mLevelPickerMin60.setMaxValue(StockTrend.LEVEL_TREND_LINE);
 		mLevelPickerMin60.setTargetValue(mStock.getTargetLevel(Period.MIN60));
@@ -776,6 +802,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		setupLevelPickerListener(mLevelPickerMonth, Period.MONTH, mTextViewMonthNet, mImageViewMonthTarget);
 		setupLevelPickerListener(mLevelPickerWeek, Period.WEEK, mTextViewWeekNet, mImageViewWeekTarget);
 		setupLevelPickerListener(mLevelPickerDay, Period.DAY, mTextViewDayNet, mImageViewDayTarget);
+		setupLevelPickerListener(mLevelPickerMin120, Period.MIN120, mTextViewMin120Net, mImageViewMin120Target);
+		setupLevelPickerListener(mLevelPickerMin90, Period.MIN90, mTextViewMin90Net, mImageViewMin90Target);
 		setupLevelPickerListener(mLevelPickerMin60, Period.MIN60, mTextViewMin60Net, mImageViewMin60Target);
 		setupLevelPickerListener(mLevelPickerMin30, Period.MIN30, mTextViewMin30Net, mImageViewMin30Target);
 		setupLevelPickerListener(mLevelPickerMin15, Period.MIN15, mTextViewMin15Net, mImageViewMin15Target);
@@ -903,6 +931,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLayoutMonthPicker.setVisibility(Setting.getPeriod(Period.MONTH) ? View.VISIBLE : View.GONE);
 		mLayoutWeekPicker.setVisibility(Setting.getPeriod(Period.WEEK) ? View.VISIBLE : View.GONE);
 		mLayoutDayPicker.setVisibility(Setting.getPeriod(Period.DAY) ? View.VISIBLE : View.GONE);
+		mLayoutMin120Picker.setVisibility(Setting.getPeriod(Period.MIN120) ? View.VISIBLE : View.GONE);
+		mLayoutMin90Picker.setVisibility(Setting.getPeriod(Period.MIN90) ? View.VISIBLE : View.GONE);
 		mLayoutMin60Picker.setVisibility(Setting.getPeriod(Period.MIN60) ? View.VISIBLE : View.GONE);
 		mLayoutMin30Picker.setVisibility(Setting.getPeriod(Period.MIN30) ? View.VISIBLE : View.GONE);
 		mLayoutMin15Picker.setVisibility(Setting.getPeriod(Period.MIN15) ? View.VISIBLE : View.GONE);
@@ -911,6 +941,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		boolean hasVisiblePeriod = Setting.getPeriod(Period.MONTH) ||
 				Setting.getPeriod(Period.WEEK) ||
 				Setting.getPeriod(Period.DAY) ||
+				Setting.getPeriod(Period.MIN120) ||
+				Setting.getPeriod(Period.MIN90) ||
 				Setting.getPeriod(Period.MIN60) ||
 				Setting.getPeriod(Period.MIN30) ||
 				Setting.getPeriod(Period.MIN15) ||
@@ -956,6 +988,14 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 
 			case R.id.imageview_day_target:
 				toggleTargetImageView(Period.DAY, mLevelPickerDay.getValue(), mImageViewDayTarget);
+				break;
+
+			case R.id.imageview_min120_target:
+				toggleTargetImageView(Period.MIN120, mLevelPickerMin120.getValue(), mImageViewMin120Target);
+				break;
+
+			case R.id.imageview_min90_target:
+				toggleTargetImageView(Period.MIN90, mLevelPickerMin90.getValue(), mImageViewMin90Target);
 				break;
 
 			case R.id.imageview_min60_target:
@@ -1190,6 +1230,10 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				return mLevelPickerWeek;
 			case Period.DAY:
 				return mLevelPickerDay;
+			case Period.MIN120:
+				return mLevelPickerMin120;
+			case Period.MIN90:
+				return mLevelPickerMin90;
 			case Period.MIN60:
 				return mLevelPickerMin60;
 			case Period.MIN30:
@@ -1224,6 +1268,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		int monthLevel = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MONTH, flag);
 		int weekLevel  = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.WEEK, flag);
 		int dayLevel   = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.DAY, flag);
+		int min120Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN120, flag);
+		int min90Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN90, flag);
 		int min60Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN60, flag);
 		int min30Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN30, flag);
 		int min15Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN15, flag);
@@ -1232,6 +1278,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLevelPickerMonth.setTargetValue(monthLevel);
 		mLevelPickerWeek.setTargetValue(weekLevel);
 		mLevelPickerDay.setTargetValue(dayLevel);
+		mLevelPickerMin120.setTargetValue(min120Level);
+		mLevelPickerMin90.setTargetValue(min90Level);
 		mLevelPickerMin60.setTargetValue(min60Level);
 		mLevelPickerMin30.setTargetValue(min30Level);
 		mLevelPickerMin15.setTargetValue(min15Level);
@@ -1240,6 +1288,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLevelPickerMonth.setValue(monthLevel);
 		mLevelPickerWeek.setValue(weekLevel);
 		mLevelPickerDay.setValue(dayLevel);
+		mLevelPickerMin120.setValue(min120Level);
+		mLevelPickerMin90.setValue(min90Level);
 		mLevelPickerMin60.setValue(min60Level);
 		mLevelPickerMin30.setValue(min30Level);
 		mLevelPickerMin15.setValue(min15Level);
@@ -1248,6 +1298,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mLevelPickerMonth.invalidate();
 		mLevelPickerWeek.invalidate();
 		mLevelPickerDay.invalidate();
+		mLevelPickerMin120.invalidate();
+		mLevelPickerMin90.invalidate();
 		mLevelPickerMin60.invalidate();
 		mLevelPickerMin30.invalidate();
 		mLevelPickerMin15.invalidate();
@@ -1256,6 +1308,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		updateNetTextView(Period.MONTH, monthLevel, mTextViewMonthNet);
 		updateNetTextView(Period.WEEK, weekLevel, mTextViewWeekNet);
 		updateNetTextView(Period.DAY, dayLevel, mTextViewDayNet);
+		updateNetTextView(Period.MIN120, min120Level, mTextViewMin120Net);
+		updateNetTextView(Period.MIN90, min90Level, mTextViewMin90Net);
 		updateNetTextView(Period.MIN60, min60Level, mTextViewMin60Net);
 		updateNetTextView(Period.MIN30, min30Level, mTextViewMin30Net);
 		updateNetTextView(Period.MIN15, min15Level, mTextViewMin15Net);
@@ -1264,6 +1318,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		updateTargetImageView(Period.MONTH, monthLevel, mImageViewMonthTarget);
 		updateTargetImageView(Period.WEEK, weekLevel, mImageViewWeekTarget);
 		updateTargetImageView(Period.DAY, dayLevel, mImageViewDayTarget);
+		updateTargetImageView(Period.MIN120, min120Level, mImageViewMin120Target);
+		updateTargetImageView(Period.MIN90, min90Level, mImageViewMin90Target);
 		updateTargetImageView(Period.MIN60, min60Level, mImageViewMin60Target);
 		updateTargetImageView(Period.MIN30, min30Level, mImageViewMin30Target);
 		updateTargetImageView(Period.MIN15, min15Level, mImageViewMin15Target);

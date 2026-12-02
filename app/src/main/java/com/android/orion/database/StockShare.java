@@ -94,7 +94,7 @@ public class StockShare extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -111,7 +111,7 @@ public class StockShare extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -128,7 +128,7 @@ public class StockShare extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getDate() {
@@ -145,7 +145,7 @@ public class StockShare extends DatabaseTable {
 		}
 
 		setDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DATE)));
 	}
 
 	public double getStockShare() {
@@ -162,6 +162,6 @@ public class StockShare extends DatabaseTable {
 		}
 
 		setStockShare(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SHARE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SHARE)));
 	}
 }

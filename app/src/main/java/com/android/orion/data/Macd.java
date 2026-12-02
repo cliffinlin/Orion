@@ -70,7 +70,7 @@ public class Macd {
 		}
 
 		setDIF(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIF)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIF)));
 	}
 
 	public double getDEA() {
@@ -87,7 +87,7 @@ public class Macd {
 		}
 
 		setDEA(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DEA)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DEA)));
 	}
 
 	public double getHistogram() {
@@ -104,7 +104,7 @@ public class Macd {
 		}
 
 		setHistogram(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_HISTOGRAM)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_HISTOGRAM)));
 	}
 
 	public double getEcho() {
@@ -121,6 +121,6 @@ public class Macd {
 		}
 
 		setEcho(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_ECHO)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_ECHO)));
 	}
 }

@@ -452,19 +452,23 @@
 
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/layout_target_level_pickers"
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/layout_target_level_pickers"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:gravity="center"
-                android:orientation="horizontal"
-                android:weightSum="7">
+                android:orientation="horizontal">
 
                 <LinearLayout
                     android:id="@+id/layout_month_picker"
-                    android:layout_width="0dp"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -501,9 +505,8 @@
 
                 <LinearLayout
                     android:id="@+id/layout_week_picker"
-                    android:layout_width="0dp"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -540,9 +543,8 @@
 
                 <LinearLayout
                     android:id="@+id/layout_day_picker"
-                    android:layout_width="0dp"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -578,10 +580,85 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_min60_picker"
-                    android:layout_width="0dp"
+                    android:id="@+id/layout_min120_picker"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="4dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="3dp"
+                        android:text="@string/setting_period_min120"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <com.android.orion.widget.LevelPicker
+                        android:id="@+id/target_level_picker_min120"
+                        android:layout_width="72dp"
+                        android:layout_height="54dp" />
+
+                    <TextView
+                        android:id="@+id/textview_min120_net"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:textSize="12sp" />
+
+                    <ImageView
+                        android:id="@+id/imageview_min120_target"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:src="@drawable/ic_unchecked"
+                        android:padding="2dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layout_min90_picker"
+                    android:layout_width="72dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="4dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="3dp"
+                        android:text="@string/setting_period_min90"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <com.android.orion.widget.LevelPicker
+                        android:id="@+id/target_level_picker_min90"
+                        android:layout_width="72dp"
+                        android:layout_height="54dp" />
+
+                    <TextView
+                        android:id="@+id/textview_min90_net"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:textSize="12sp" />
+
+                    <ImageView
+                        android:id="@+id/imageview_min90_target"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:src="@drawable/ic_unchecked"
+                        android:padding="2dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layout_min60_picker"
+                    android:layout_width="72dp"
+                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -618,9 +695,8 @@
 
                 <LinearLayout
                     android:id="@+id/layout_min30_picker"
-                    android:layout_width="0dp"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -657,9 +733,8 @@
 
                 <LinearLayout
                     android:id="@+id/layout_min15_picker"
-                    android:layout_width="0dp"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -696,9 +771,8 @@
 
                 <LinearLayout
                     android:id="@+id/layout_min5_picker"
-                    android:layout_width="0dp"
+                    android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical"
                     android:padding="4dp">
@@ -733,6 +807,7 @@
                         android:padding="2dp" />
                 </LinearLayout>
             </LinearLayout>
+            </HorizontalScrollView>
         </LinearLayout>
 
         <View

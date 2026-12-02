@@ -136,6 +136,20 @@
         android:scaleType="centerInside" />
 
     <ImageView
+        android:id="@+id/min120"
+        android:layout_width="@dimen/favorite_list_item_layout_width"
+        android:layout_height="@dimen/favorite_list_item_layout_height"
+        android:layout_weight="1"
+        android:scaleType="centerInside" />
+
+    <ImageView
+        android:id="@+id/min90"
+        android:layout_width="@dimen/favorite_list_item_layout_width"
+        android:layout_height="@dimen/favorite_list_item_layout_height"
+        android:layout_weight="1"
+        android:scaleType="centerInside" />
+
+    <ImageView
         android:id="@+id/min60"
         android:layout_width="@dimen/favorite_list_item_layout_width"
         android:layout_height="@dimen/favorite_list_item_layout_height"

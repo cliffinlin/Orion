@@ -47,7 +47,11 @@ public class Constant {
 	public static final int MIN15 = 15;
 	public static final int MIN30 = 30;
 	public static final int MIN60 = 60;
+	public static final int MIN90 = 90;
+	public static final int MIN120 = 120;
 
+	public static final int MIN120_PER_TRADE_DAY = 2;
+	public static final int MIN90_PER_TRADE_DAY = 3;
 	public static final int MIN60_PER_TRADE_DAY = 4;
 	public static final int MIN30_PER_TRADE_DAY = 2 * MIN60_PER_TRADE_DAY;
 	public static final int MIN15_PER_TRADE_DAY = 2 * MIN30_PER_TRADE_DAY;

@@ -851,9 +851,9 @@ public class StockDealListActivity extends ListActivity implements
 			}
 
 			double net = cursor.getDouble(cursor
-					.getColumnIndex(DatabaseContract.COLUMN_NET));
+					.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET));
 			String type = cursor.getString(cursor
-					.getColumnIndex(DatabaseContract.COLUMN_TYPE));
+					.getColumnIndexOrThrow(DatabaseContract.COLUMN_TYPE));
 
 			TextView textView = (TextView) view;
 			int textColor;

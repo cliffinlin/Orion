@@ -3,6 +3,7 @@ package com.android.orion.provider;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -19,6 +20,7 @@ import com.android.orion.analyzer.StockAnalyzer;
 import com.android.orion.application.MainApplication;
 import com.android.orion.config.Config;
 import com.android.orion.data.Period;
+import com.android.orion.database.DatabaseContract;
 import com.android.orion.database.Stock;
 import com.android.orion.database.StockData;
 import com.android.orion.database.TDXData;
@@ -147,6 +149,37 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return datetimeList;
 	}
 
+	// 90 分钟线跨午休连续聚合：11:00 / 14:00 / 15:00，共 3 根/日。
+	// 与新浪 90 分钟线的收线时间保持一致。
+	@NonNull
+	public static ArrayList<String> getDatetimeMin90List() {
+		ArrayList<String> datetimeList = new ArrayList<>();
+		datetimeList.add("11:00:00");
+		datetimeList.add("14:00:00");
+		datetimeList.add("15:00:00");
+		return datetimeList;
+	}
+
+	// 120 分钟线正好对应上下午各一根，共 2 根/日。
+	@NonNull
+	public static ArrayList<String> getDatetimeMin120List() {
+		ArrayList<String> datetimeList = new ArrayList<>();
+		datetimeList.add("11:30:00");
+		datetimeList.add("15:00:00");
+		return datetimeList;
+	}
+
+	private static int getMin5BarCount(String period, String time) {
+		if (TextUtils.equals(period, Period.MIN120)) {
+			return 120 / 5;
+		}
+		// 最后一根 90 分钟线实际只有 12 根 5 分钟线（14:05 ~ 15:00）。
+		if (TextUtils.equals(time, "15:00:00")) {
+			return 12;
+		}
+		return 90 / 5;
+	}
+
 	@Override
 	public void onDestroy() {
 		releaseWakeLock();
@@ -237,6 +270,12 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		int n = 0;
 
 		switch (stockData.getPeriod()) {
+			case Period.MIN120:
+				n = size - Config.HISTORY_LENGTH_MIN120;
+				break;
+			case Period.MIN90:
+				n = size - Config.HISTORY_LENGTH_MIN90;
+				break;
 			case Period.MIN5:
 				n = size - Config.HISTORY_LENGTH_MIN5;
 				break;
@@ -258,8 +297,119 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		}
 	}
 
+	/**
+	 * 两个数据源都没有 min90/min120 历史数据，统一从已下载的 min5 数据合成。
+	 * 必须在 min5 下载完成后调用；只要两个周期中有任意一个开启，就会准备 min5 原始数据。
+	 */
+	void synthesizeDerivedMinuteData(Stock stock) {
+		if (stock == null) {
+			return;
+		}
+
+		boolean need90 = Setting.getPeriod(Period.MIN90);
+		boolean need120 = Setting.getPeriod(Period.MIN120);
+		if (!need90 && !need120) {
+			return;
+		}
+
+		Cursor cursor = null;
+		try {
+			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(
+					stock.getSE(), stock.getCode(), Period.MIN5);
+			cursor = mStockDatabaseManager.queryStockData(selection, null,
+					DatabaseContract.ORDER_DATE_TIME_ASC);
+			if (cursor == null || cursor.getCount() == 0) {
+				return;
+			}
+
+			ArrayList<String> times90 = getDatetimeMin90List();
+			ArrayList<String> times120 = getDatetimeMin120List();
+			ArrayList<StockData> growingMin5List = new ArrayList<>();
+			ArrayList<StockData> min90List = new ArrayList<>();
+			ArrayList<StockData> min120List = new ArrayList<>();
+
+			if (cursor.moveToFirst()) {
+				do {
+					StockData stockDataMin5 = new StockData(cursor);
+					growingMin5List.add(stockDataMin5);
+
+					if (need90 && times90.contains(stockDataMin5.getTime())) {
+						StockData merged = mergeStockDataMin(growingMin5List,
+								getMin5BarCount(Period.MIN90, stockDataMin5.getTime()));
+						if (merged != null) {
+							initMergedStockData(stock, merged, Period.MIN90);
+							min90List.add(merged);
+						}
+					}
+
+					if (need120 && times120.contains(stockDataMin5.getTime())) {
+						StockData merged = mergeStockDataMin(growingMin5List,
+								getMin5BarCount(Period.MIN120, stockDataMin5.getTime()));
+						if (merged != null) {
+							initMergedStockData(stock, merged, Period.MIN120);
+							min120List.add(merged);
+						}
+					}
+				} while (cursor.moveToNext());
+			}
+
+			if (need90) {
+				saveSynthesizedStockData(stock, Period.MIN90, min90List);
+			}
+			if (need120) {
+				saveSynthesizedStockData(stock, Period.MIN120, min120List);
+			}
+			Setting.setStockDataChanged(stock, true);
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			mStockDatabaseManager.closeCursor(cursor);
+		}
+	}
+
+	private static void initMergedStockData(Stock stock, StockData stockData, String period) {
+		stockData.setPeriod(period);
+		stockData.setSE(stock.getSE());
+		stockData.setCode(stock.getCode());
+		stockData.setName(stock.getName());
+		String now = Utility.getCurrentDateTimeString();
+		stockData.setCreated(now);
+		stockData.setModified(now);
+	}
+
+	private void saveSynthesizedStockData(Stock stock, String period,
+	                                       ArrayList<StockData> stockDataList) {
+		if (stockDataList == null || stockDataList.isEmpty()) {
+			return;
+		}
+
+		ArrayList<ContentValues> contentValuesList = new ArrayList<>();
+		for (StockData stockData : stockDataList) {
+			contentValuesList.add(stockData.getContentValues());
+		}
+		fixContentValuesList(new StockData(period), contentValuesList);
+
+		mStockDatabaseManager.deleteStockData(stock.getSE(), stock.getCode(), period);
+		if (!contentValuesList.isEmpty()) {
+			mStockDatabaseManager.bulkInsertStockData(
+					contentValuesList.toArray(new ContentValues[contentValuesList.size()]));
+		}
+		saveTDXDatabase(stock, period, stockDataList);
+	}
+
 	public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
 	                                      @NonNull String key) {
+		if (TextUtils.equals(key, Setting.SETTING_PROVIDER)) {
+			// 切换 K 线数据源后清除下载时间，让所有自选股立即用新数据源重新拉取 K 线。
+			Setting.applyProvider();
+			mStockDatabaseManager.loadStockArrayMap(mStockArrayMap);
+			for (Stock stock : mStockArrayMap.values()) {
+				Setting.setDownloadStockDataTimeMillis(stock, 0);
+			}
+			download();
+			return;
+		}
+
 		if (key.contains(Setting.SETTING_PERIOD_)) {
 			if (!sharedPreferences.getBoolean(key, false)) {
 				return;
@@ -955,6 +1105,9 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 						return;
 					}
 				}
+
+				// 数据源不提供 min90/min120，下载完 min5 后立即合成。
+				synthesizeDerivedMinuteData(stock);
 
 				if (TextUtils.equals(Config.klineDataProvider, QQFinance.PROVIDER_NAME)) {
 					if (QQFinance.getInstance().downloadStockDataRealTime(stock) == RESULT_FAILED) {

@@ -12,7 +12,7 @@ public class DatabaseContract {
 
 	public static final long INVALID_ID = 0;
 
-	public static final int DATABASE_VERSION = 1;
+	public static final int DATABASE_VERSION = 2;
 	public static final String DATABASE_NAME = "orion";
 	public static final String DATABASE_EXT = ".db";
 	public static final String DATABASE_FILE_NAME = DATABASE_NAME + DATABASE_EXT;
@@ -58,6 +58,8 @@ public class DatabaseContract {
 	public static final String COLUMN_MONTH = Period.MONTH;
 	public static final String COLUMN_WEEK = Period.WEEK;
 	public static final String COLUMN_DAY = Period.DAY;
+	public static final String COLUMN_MIN120 = Period.MIN120;
+	public static final String COLUMN_MIN90 = Period.MIN90;
 	public static final String COLUMN_MIN60 = Period.MIN60;
 	public static final String COLUMN_MIN30 = Period.MIN30;
 	public static final String COLUMN_MIN15 = Period.MIN15;
@@ -66,6 +68,8 @@ public class DatabaseContract {
 	public static final String COLUMN_MONTH_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.MONTH);
 	public static final String COLUMN_WEEK_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.WEEK);
 	public static final String COLUMN_DAY_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.DAY);
+	public static final String COLUMN_MIN120_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.MIN120);
+	public static final String COLUMN_MIN90_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.MIN90);
 	public static final String COLUMN_MIN60_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.MIN60);
 	public static final String COLUMN_MIN30_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.MIN30);
 	public static final String COLUMN_MIN15_THUMBNAIL = COLUMN_PERIOD_THUMBNAIL(Period.MIN15);
@@ -291,6 +295,8 @@ public class DatabaseContract {
 		return 	DatabaseContract.COLUMN_MONTH_THUMBNAIL.equals(columnName) ||
 				DatabaseContract.COLUMN_WEEK_THUMBNAIL.equals(columnName) ||
 				DatabaseContract.COLUMN_DAY_THUMBNAIL.equals(columnName) ||
+				DatabaseContract.COLUMN_MIN120_THUMBNAIL.equals(columnName) ||
+				DatabaseContract.COLUMN_MIN90_THUMBNAIL.equals(columnName) ||
 				DatabaseContract.COLUMN_MIN60_THUMBNAIL.equals(columnName) ||
 				DatabaseContract.COLUMN_MIN30_THUMBNAIL.equals(columnName) ||
 				DatabaseContract.COLUMN_MIN15_THUMBNAIL.equals(columnName) ||
@@ -313,7 +319,9 @@ public class DatabaseContract {
 				COLUMN_SHORT_TREND_THUMBNAIL,COLUMN_SHORT_RADAR_THUMBNAIL,
 				COLUMN_MEDIUM_TREND_THUMBNAIL, COLUMN_MEDIUM_RADAR_THUMBNAIL,
 				COLUMN_LONG_TREND_THUMBNAIL,COLUMN_LONG_RADAR_THUMBNAIL,
-				COLUMN_MONTH_THUMBNAIL, COLUMN_WEEK_THUMBNAIL, COLUMN_DAY_THUMBNAIL, COLUMN_MIN60_THUMBNAIL, COLUMN_MIN30_THUMBNAIL, COLUMN_MIN15_THUMBNAIL, COLUMN_MIN5_THUMBNAIL,
+				COLUMN_MONTH_THUMBNAIL, COLUMN_WEEK_THUMBNAIL, COLUMN_DAY_THUMBNAIL,
+				COLUMN_MIN120_THUMBNAIL, COLUMN_MIN90_THUMBNAIL,
+				COLUMN_MIN60_THUMBNAIL, COLUMN_MIN30_THUMBNAIL, COLUMN_MIN15_THUMBNAIL, COLUMN_MIN5_THUMBNAIL,
 				COLUMN_SHORT_LEVEL, COLUMN_MEDIUM_LEVEL, COLUMN_LONG_LEVEL, COLUMN_TREND, COLUMN_SIGNAL, COLUMN_TEE, COLUMN_HEDGEABLE,
 				COLUMN_FLAG,
 				COLUMN_ROI, COLUMN_IR, COLUMN_IRR, COLUMN_ROE, COLUMN_PE, COLUMN_PB,
@@ -358,6 +366,8 @@ public class DatabaseContract {
 				+ COLUMN_MONTH_THUMBNAIL + BLOB_TYPE + COMMA_SEP
 				+ COLUMN_WEEK_THUMBNAIL + BLOB_TYPE + COMMA_SEP
 				+ COLUMN_DAY_THUMBNAIL + BLOB_TYPE + COMMA_SEP
+				+ COLUMN_MIN120_THUMBNAIL + BLOB_TYPE + COMMA_SEP
+				+ COLUMN_MIN90_THUMBNAIL + BLOB_TYPE + COMMA_SEP
 				+ COLUMN_MIN60_THUMBNAIL + BLOB_TYPE + COMMA_SEP
 				+ COLUMN_MIN30_THUMBNAIL + BLOB_TYPE + COMMA_SEP
 				+ COLUMN_MIN15_THUMBNAIL + BLOB_TYPE + COMMA_SEP

@@ -28,6 +28,7 @@ import com.android.orion.service.StockService;
 import com.android.orion.setting.Setting;
 import com.android.orion.utility.Logger;
 import com.android.orion.utility.Market;
+import com.android.orion.utility.Preferences;
 import com.android.orion.utility.Utility;
 
 import java.util.ArrayList;
@@ -173,12 +174,28 @@ public class MainActivity extends Activity {
 			Setting.setPeriod(Period.MONTH, Setting.SETTING_PERIOD_MONTH_DEFAULT);
 			Setting.setPeriod(Period.WEEK, Setting.SETTING_PERIOD_WEEK_DEFAULT);
 			Setting.setPeriod(Period.DAY, Setting.SETTING_PERIOD_DAY_DEFAULT);
+			Setting.setPeriod(Period.MIN120, Setting.SETTING_PERIOD_MIN120_DEFAULT);
+			Setting.setPeriod(Period.MIN90, Setting.SETTING_PERIOD_MIN90_DEFAULT);
 			Setting.setPeriod(Period.MIN60, Setting.SETTING_PERIOD_MIN60_DEFAULT);
 			Setting.setPeriod(Period.MIN30, Setting.SETTING_PERIOD_MIN30_DEFAULT);
 			Setting.setPeriod(Period.MIN15, Setting.SETTING_PERIOD_MIN15_DEFAULT);
 			Setting.setPeriod(Period.MIN5, Setting.SETTING_PERIOD_MIN5_DEFAULT);
+			Setting.setProvider(Setting.SETTING_PROVIDER_DEFAULT);
 			Setting.setDisplayThumbnail(Setting.SETTING_DISPLAY_THUMBNAIL_DEFAULT);
 			Setting.setDebugLog(Setting.SETTING_DEBUG_LOG_DEFAULT);
+		} else {
+			// 老用户升级时只补写新增周期的默认值，不改动已有周期的用户设置。
+			String min120Key = Setting.SETTING_PERIOD_ + Period.MIN120.toUpperCase();
+			if (!Preferences.getPreferences().contains(min120Key)) {
+				Setting.setPeriod(Period.MIN120, Setting.SETTING_PERIOD_MIN120_DEFAULT);
+			}
+			String min90Key = Setting.SETTING_PERIOD_ + Period.MIN90.toUpperCase();
+			if (!Preferences.getPreferences().contains(min90Key)) {
+				Setting.setPeriod(Period.MIN90, Setting.SETTING_PERIOD_MIN90_DEFAULT);
+			}
+			if (!Preferences.getPreferences().contains(Setting.SETTING_PROVIDER)) {
+				Setting.setProvider(Setting.SETTING_PROVIDER_DEFAULT);
+			}
 		}
 	}
 

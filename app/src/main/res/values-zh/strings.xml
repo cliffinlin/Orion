@@ -146,14 +146,16 @@
     <string name="pb">Pb</string>
     <string name="pe">Pe</string>
     <string name="percent">Percent</string>
-    <string name="period_day">Day</string>
+    <string name="period">Period</string>
+    <string name="period_min5">M5</string>
     <string name="period_min15">M15</string>
     <string name="period_min30">M30</string>
-    <string name="period_min5">M5</string>
     <string name="period_min60">M60</string>
-    <string name="period_month">M</string>
-    <string name="period">Period</string>
+    <string name="period_min90">M90</string>
+    <string name="period_min120">M120</string>
+    <string name="period_day">Day</string>
     <string name="period_week">W</string>
+    <string name="period_month">M</string>
     <string name="position">Position</string>
     <string name="press_again_to_exit">Press again to exit!</string>
     <string name="prev_net">PrevNet</string>
@@ -182,16 +184,28 @@
     <string name="sell">Sell</string>
     <string name="service_running">Service running</string>
     <string name="service">Service</string>
+    <string name="setting_data">Data</string>
+    <string name="setting_provider">Provider</string>
+    <string-array name="provider_entries">
+        <item>SinaFinance</item>
+        <item>QQFinance</item>
+    </string-array>
+    <string-array name="provider_entry_values">
+        <item>SinaFinance</item>
+        <item>QQFinance</item>
+    </string-array>
     <string name="setting_debug">Debug</string>
     <string name="setting_debug_log">Log</string>
-    <string name="setting_period_day">Day</string>
+    <string name="setting_period_min5">Min5</string>
     <string name="setting_period_min15">Min15</string>
     <string name="setting_period_min30">Min30</string>
-    <string name="setting_period_min5">Min5</string>
     <string name="setting_period_min60">Min60</string>
+    <string name="setting_period_min90">Min90</string>
+    <string name="setting_period_min120">Min120</string>
+    <string name="setting_period_day">Day</string>
+    <string name="setting_period_week">Week</string>
     <string name="setting_period_month">Month</string>
     <string name="setting_period">Period</string>
-    <string name="setting_period_week">Week</string>
     <string name="setting">Setting</string>
     <string name="share">Share</string>
     <string name="short_term">Short</string>

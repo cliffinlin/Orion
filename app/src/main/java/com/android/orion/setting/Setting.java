@@ -1,19 +1,31 @@
 package com.android.orion.setting;
 
+import android.text.TextUtils;
+
 import androidx.annotation.NonNull;
 
+import com.android.orion.config.Config;
+import com.android.orion.data.Period;
 import com.android.orion.database.Stock;
+import com.android.orion.provider.QQFinance;
+import com.android.orion.provider.SinaFinance;
 import com.android.orion.utility.Preferences;
 
 public class Setting {
 
 	public static final String SETTING_PREFERENCE_INIT = "SETTING_PREFERENCE_INIT";
 
+	// K 线数据源。股票基本信息/财务数据仍固定使用 SinaFinance（QQFinance 未实现这些下载）。
+	public static final String SETTING_PROVIDER = "SETTING_PROVIDER";
+	public static final String SETTING_PROVIDER_DEFAULT = SinaFinance.PROVIDER_NAME;
+
 	public static final String SETTING_PERIOD_ = "SETTING_PERIOD_";
 
 	public static final boolean SETTING_PERIOD_MONTH_DEFAULT = false;
 	public static final boolean SETTING_PERIOD_WEEK_DEFAULT = false;
 	public static final boolean SETTING_PERIOD_DAY_DEFAULT = true;
+	public static final boolean SETTING_PERIOD_MIN120_DEFAULT = true;
+	public static final boolean SETTING_PERIOD_MIN90_DEFAULT = true;
 	public static final boolean SETTING_PERIOD_MIN60_DEFAULT = true;
 	public static final boolean SETTING_PERIOD_MIN30_DEFAULT = true;
 	public static final boolean SETTING_PERIOD_MIN15_DEFAULT = true;
@@ -67,12 +79,46 @@ public class Setting {
 		Preferences.putBoolean(SETTING_PREFERENCE_INIT, value);
 	}
 
+	public static String getProvider() {
+		String provider = Preferences.getString(SETTING_PROVIDER, SETTING_PROVIDER_DEFAULT);
+		if (!(TextUtils.equals(provider, SinaFinance.PROVIDER_NAME)
+				|| TextUtils.equals(provider, QQFinance.PROVIDER_NAME))) {
+			provider = SETTING_PROVIDER_DEFAULT;
+		}
+		return provider;
+	}
+
+	public static void setProvider(String provider) {
+		if (!(TextUtils.equals(provider, SinaFinance.PROVIDER_NAME)
+				|| TextUtils.equals(provider, QQFinance.PROVIDER_NAME))) {
+			provider = SETTING_PROVIDER_DEFAULT;
+		}
+		Preferences.putString(SETTING_PROVIDER, provider);
+		applyProvider();
+	}
+
+	// 把持久化设置同步到运行时配置；应用启动与设置变更时都要调用。
+	public static void applyProvider() {
+		Config.klineDataProvider = getProvider();
+	}
+
 	public static boolean getPeriod(@NonNull String period) {
 		return Preferences.getBoolean(SETTING_PERIOD_ + period.toUpperCase(), false);
 	}
 
 	public static void setPeriod(@NonNull String period, boolean value) {
 		Preferences.putBoolean(SETTING_PERIOD_ + period.toUpperCase(), value);
+	}
+
+	// min90/min120 由 min5 合成；只要两者任一开启，就必须下载 min5 原始数据。
+	public static boolean shouldDownloadPeriod(@NonNull String period) {
+		if (Period.isSynthesizedPeriod(period)) {
+			return false;
+		}
+		if (TextUtils.equals(period, Period.MIN5)) {
+			return getPeriod(Period.MIN5) || getPeriod(Period.MIN90) || getPeriod(Period.MIN120);
+		}
+		return getPeriod(period);
 	}
 
 	public static boolean getDisplayCandle() {

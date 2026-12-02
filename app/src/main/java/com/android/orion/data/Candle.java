@@ -78,7 +78,7 @@ public class Candle {
 		}
 
 		setOpen(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_OPEN)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_OPEN)));
 	}
 
 	public double getTop() {
@@ -95,7 +95,7 @@ public class Candle {
 		}
 
 		setTop(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TOP)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TOP)));
 	}
 
 	public double getHigh() {
@@ -112,7 +112,7 @@ public class Candle {
 		}
 
 		setHigh(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_HIGH)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_HIGH)));
 	}
 
 	public double getLow() {
@@ -129,7 +129,7 @@ public class Candle {
 		}
 
 		setLow(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_LOW)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_LOW)));
 	}
 
 	public double getBottom() {
@@ -146,7 +146,7 @@ public class Candle {
 		}
 
 		setBottom(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BOTTOM)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BOTTOM)));
 	}
 	public double getClose() {
 		return mClose;
@@ -162,7 +162,7 @@ public class Candle {
 		}
 
 		setClose(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CLOSE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CLOSE)));
 	}
 
 	public void merge(Candle candle) {

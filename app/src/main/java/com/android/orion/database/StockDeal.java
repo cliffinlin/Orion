@@ -176,7 +176,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -193,7 +193,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -210,7 +210,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public double getPrice() {
@@ -227,7 +227,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setPrice(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PRICE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PRICE)));
 	}
 
 	public double getNet() {
@@ -244,7 +244,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setNet(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET)));
 	}
 
 	public double getBuy() {
@@ -261,7 +261,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setBuy(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BUY)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BUY)));
 	}
 
 	public double getSell() {
@@ -278,7 +278,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setSell(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SELL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SELL)));
 	}
 
 	public long getVolume() {
@@ -295,7 +295,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setVolume(cursor.getLong(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_VOLUME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_VOLUME)));
 	}
 
 	public double getValue() {
@@ -312,7 +312,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setValue(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_VALUE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_VALUE)));
 	}
 
 	public double getProfit() {
@@ -329,7 +329,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setProfit(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PROFIT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PROFIT)));
 	}
 
 	public double getFee() {
@@ -346,7 +346,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setFee(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_FEE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_FEE)));
 	}
 
 	public double getBonus() {
@@ -363,7 +363,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setBonus(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_BONUS)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_BONUS)));
 	}
 
 	public double getYield() {
@@ -380,7 +380,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setYield(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_YIELD)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_YIELD)));
 	}
 
 	public String getAccount() {
@@ -397,7 +397,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setAccount(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_ACCOUNT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_ACCOUNT)));
 	}
 
 	public String getDate() {
@@ -414,7 +414,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DATE)));
 	}
 
 	public String getType() {
@@ -431,7 +431,7 @@ public class StockDeal extends DatabaseTable {
 		}
 
 		setType(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TYPE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TYPE)));
 	}
 
 	public boolean isBuyType() {

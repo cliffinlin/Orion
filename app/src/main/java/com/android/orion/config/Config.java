@@ -35,6 +35,9 @@ public class Config {
 	public static final int DOWNLOAD_HISTORY_LENGTH_MIN60 = 192;
 
 	public static final int HISTORY_LENGTH_DAY = DOWNLOAD_HISTORY_LENGTH_DAY;
+	// 新浪 120 分钟线每天 2 根（11:30 / 15:00），90 分钟线每天 3 根（11:00 / 14:00 / 15:30）。
+	public static final int HISTORY_LENGTH_MIN120 = HISTORY_LENGTH_DAY * 2;
+	public static final int HISTORY_LENGTH_MIN90 = HISTORY_LENGTH_DAY * 3;
 	public static final int HISTORY_LENGTH_MIN60 = HISTORY_LENGTH_DAY * 4;
 	public static final int HISTORY_LENGTH_MIN30 = HISTORY_LENGTH_DAY * 8;
 	public static final int HISTORY_LENGTH_MIN15 = HISTORY_LENGTH_DAY * 16;

@@ -303,20 +303,25 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			mStockDataChartItemSubList = new ArrayList<>();
 		}
 
-		for (int i = 0; i < Period.PERIODS.length; i++) {
-			mStockDataChartList.add(new StockDataChart(mStock, Period.PERIODS[i]));
-			mStockDataChartItemMainList.add(new StockDataChartItemMain(
-					mStockDataChartList.get(i)));
-			mStockDataChartItemSubList.add(new StockDataChartItemSub(
-					mStockDataChartList.get(i)));
-			mStockDataChartItemList.add(mStockDataChartItemMainList.get(i));
-			mStockDataChartItemList.add(mStockDataChartItemSubList.get(i));
+		// 图表对象按 PERIODS 顺序只构建一次；重复构建会让 loader id 与列表项错位。
+		if (mStockDataChartList.isEmpty()) {
+			for (int i = 0; i < Period.PERIODS.length; i++) {
+				mStockDataChartList.add(new StockDataChart(mStock, Period.PERIODS[i]));
+				mStockDataChartItemMainList.add(new StockDataChartItemMain(
+						mStockDataChartList.get(i)));
+				mStockDataChartItemSubList.add(new StockDataChartItemSub(
+						mStockDataChartList.get(i)));
+				mStockDataChartItemList.add(mStockDataChartItemMainList.get(i));
+				mStockDataChartItemList.add(mStockDataChartItemSubList.get(i));
+			}
 		}
 
-		if (mStockDataChartItemList != null && !mStockDataChartItemList.isEmpty()) {
+		if (mStockDataChartArrayAdapter == null && !mStockDataChartItemList.isEmpty()) {
 			mStockDataChartArrayAdapter = new StockDataChartArrayAdapter(this,
 					mStockDataChartItemList);
 			mListView.setAdapter(mStockDataChartArrayAdapter);
+		} else if (mStockDataChartArrayAdapter != null) {
+			mStockDataChartArrayAdapter.notifyDataSetChanged();
 		}
 
 		mListView.setOnRefreshListener(() -> {
@@ -720,7 +725,8 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		@Override
 		public int getViewTypeCount() {
-			return mStockDataChartItemList != null ? mStockDataChartItemList.size() : 0;
+			// 只有主图/副图两种类型，不能返回 item 数量。
+			return 2;
 		}
 
 		@Override

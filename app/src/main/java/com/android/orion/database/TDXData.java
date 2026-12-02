@@ -104,7 +104,7 @@ public class TDXData extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -121,7 +121,7 @@ public class TDXData extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -138,7 +138,7 @@ public class TDXData extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getPeriod() {
@@ -155,7 +155,7 @@ public class TDXData extends DatabaseTable {
 		}
 
 		setPeriod(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PERIOD)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PERIOD)));
 	}
 
 	public String getContent() {
@@ -172,6 +172,6 @@ public class TDXData extends DatabaseTable {
 		}
 
 		setContent(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CONTENT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CONTENT)));
 	}
 }

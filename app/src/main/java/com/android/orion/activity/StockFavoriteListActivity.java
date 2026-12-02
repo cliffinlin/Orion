@@ -194,6 +194,8 @@ public class StockFavoriteListActivity extends ListActivity implements
         mColumnToViewIdMap.put(DatabaseContract.COLUMN_MONTH_THUMBNAIL, R.id.period_month);
         mColumnToViewIdMap.put(DatabaseContract.COLUMN_WEEK_THUMBNAIL, R.id.period_week);
         mColumnToViewIdMap.put(DatabaseContract.COLUMN_DAY_THUMBNAIL, R.id.period_day);
+        mColumnToViewIdMap.put(DatabaseContract.COLUMN_MIN120_THUMBNAIL, R.id.period_min120);
+        mColumnToViewIdMap.put(DatabaseContract.COLUMN_MIN90_THUMBNAIL, R.id.period_min90);
         mColumnToViewIdMap.put(DatabaseContract.COLUMN_MIN60_THUMBNAIL, R.id.period_min60);
         mColumnToViewIdMap.put(DatabaseContract.COLUMN_MIN30_THUMBNAIL, R.id.period_min30);
         mColumnToViewIdMap.put(DatabaseContract.COLUMN_MIN15_THUMBNAIL, R.id.period_min15);
@@ -218,7 +220,8 @@ public class StockFavoriteListActivity extends ListActivity implements
                 R.id.long_trend, R.id.long_radar,
                 R.id.signal,
                 R.id.period_month, R.id.period_week,
-                R.id.period_day, R.id.period_min60, R.id.period_min30, R.id.period_min15, R.id.period_min5,
+                R.id.period_day, R.id.period_min120, R.id.period_min90,
+                R.id.period_min60, R.id.period_min30, R.id.period_min15, R.id.period_min5,
                 R.id.flag, R.id.modified
         };
 
@@ -253,6 +256,8 @@ public class StockFavoriteListActivity extends ListActivity implements
         map.put(R.id.period_month, Period.MONTH);
         map.put(R.id.period_week, Period.WEEK);
         map.put(R.id.period_day, Period.DAY);
+        map.put(R.id.period_min120, Period.MIN120);
+        map.put(R.id.period_min90, Period.MIN90);
         map.put(R.id.period_min60, Period.MIN60);
         map.put(R.id.period_min30, Period.MIN30);
         map.put(R.id.period_min15, Period.MIN15);
@@ -444,6 +449,8 @@ public class StockFavoriteListActivity extends ListActivity implements
                 DatabaseContract.COLUMN_MONTH_THUMBNAIL,
                 DatabaseContract.COLUMN_WEEK_THUMBNAIL,
                 DatabaseContract.COLUMN_DAY_THUMBNAIL,
+                DatabaseContract.COLUMN_MIN120_THUMBNAIL,
+                DatabaseContract.COLUMN_MIN90_THUMBNAIL,
                 DatabaseContract.COLUMN_MIN60_THUMBNAIL,
                 DatabaseContract.COLUMN_MIN30_THUMBNAIL,
                 DatabaseContract.COLUMN_MIN15_THUMBNAIL,
@@ -470,6 +477,8 @@ public class StockFavoriteListActivity extends ListActivity implements
                 R.id.month,
                 R.id.week,
                 R.id.day,
+                R.id.min120,
+                R.id.min90,
                 R.id.min60,
                 R.id.min30,
                 R.id.min15,
@@ -713,13 +722,13 @@ public class StockFavoriteListActivity extends ListActivity implements
     private void cacheColumnIndices(Cursor cursor) {
         if (cursor != null && !cursor.isClosed()) {
             try {
-                mColumnIndexId = cursor.getColumnIndex(DatabaseContract.COLUMN_ID);
-                mColumnIndexCode = cursor.getColumnIndex(DatabaseContract.COLUMN_CODE);
-                mColumnIndexName = cursor.getColumnIndex(DatabaseContract.COLUMN_NAME);
-                mColumnIndexFlag = cursor.getColumnIndex(DatabaseContract.COLUMN_FLAG);
-                mColumnIndexPrice = cursor.getColumnIndex(DatabaseContract.COLUMN_PRICE);
-                mColumnIndexNet = cursor.getColumnIndex(DatabaseContract.COLUMN_NET);
-                mColumnIndexSignal = cursor.getColumnIndex(DatabaseContract.COLUMN_SIGNAL);
+                mColumnIndexId = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_ID);
+                mColumnIndexCode = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE);
+                mColumnIndexName = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME);
+                mColumnIndexFlag = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_FLAG);
+                mColumnIndexPrice = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_PRICE);
+                mColumnIndexNet = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET);
+                mColumnIndexSignal = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_SIGNAL);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -895,7 +904,7 @@ public class StockFavoriteListActivity extends ListActivity implements
             }
 
             try {
-                int codeColumnIndex = cursor.getColumnIndex(DatabaseContract.COLUMN_CODE);
+                int codeColumnIndex = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE);
                 if (codeColumnIndex != -1) {
                     String code = cursor.getString(codeColumnIndex);
                     TextView textView = (TextView) view;
@@ -980,9 +989,9 @@ public class StockFavoriteListActivity extends ListActivity implements
                 float locked = 0;
                 float quota = 0;
 
-                int holdColumnIndex = cursor.getColumnIndex(DatabaseContract.COLUMN_HOLD);
-                int lockedColumnIndex = cursor.getColumnIndex(DatabaseContract.COLUMN_LOCKED);
-                int quotaColumnIndex = cursor.getColumnIndex(DatabaseContract.COLUMN_QUOTA);
+                int holdColumnIndex = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_HOLD);
+                int lockedColumnIndex = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_LOCKED);
+                int quotaColumnIndex = cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_QUOTA);
 
                 if (holdColumnIndex != -1 && !cursor.isNull(holdColumnIndex)) {
                     hold = cursor.getInt(holdColumnIndex);

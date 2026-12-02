@@ -396,6 +396,12 @@ public class FourierAnalyzer {
             case Period.DAY:
                 return days;
 
+            case Period.MIN120:
+                return days * Constant.MIN120_PER_TRADE_DAY;
+
+            case Period.MIN90:
+                return days * Constant.MIN90_PER_TRADE_DAY;
+
             case Period.MIN60:
                 return days * Constant.MIN60_PER_TRADE_DAY;
 
@@ -424,6 +430,12 @@ public class FourierAnalyzer {
 
             case Period.DAY:
                 return periodInDataPoints;
+
+            case Period.MIN120:
+                return periodInDataPoints / Constant.MIN120_PER_TRADE_DAY;
+
+            case Period.MIN90:
+                return periodInDataPoints / Constant.MIN90_PER_TRADE_DAY;
 
             case Period.MIN60:
                 return periodInDataPoints / Constant.MIN60_PER_TRADE_DAY;

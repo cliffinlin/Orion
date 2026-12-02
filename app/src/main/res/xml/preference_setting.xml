@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <PreferenceCategory android:title="@string/setting_data">
+        <android.preference.ListPreference
+            android:key="SETTING_PROVIDER"
+            android:title="@string/setting_provider"
+            android:summary="%s"
+            android:entries="@array/provider_entries"
+            android:entryValues="@array/provider_entry_values"
+            android:defaultValue="SinaFinance" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/setting_period">
         <com.android.orion.preference.CustomSwitchPreference
             android:key="SETTING_PERIOD_MONTH"
@@ -11,6 +21,12 @@
         <com.android.orion.preference.CustomSwitchPreference
             android:key="SETTING_PERIOD_DAY"
             android:title="@string/setting_period_day" />
+        <com.android.orion.preference.CustomSwitchPreference
+            android:key="SETTING_PERIOD_MIN120"
+            android:title="@string/setting_period_min120" />
+        <com.android.orion.preference.CustomSwitchPreference
+            android:key="SETTING_PERIOD_MIN90"
+            android:title="@string/setting_period_min90" />
         <com.android.orion.preference.CustomSwitchPreference
             android:key="SETTING_PERIOD_MIN60"
             android:title="@string/setting_period_min60" />

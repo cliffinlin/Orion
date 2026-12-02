@@ -210,7 +210,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -227,7 +227,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -244,7 +244,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getPeriod() {
@@ -261,7 +261,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setPeriod(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PERIOD)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PERIOD)));
 	}
 
 	public String getDate() {
@@ -278,7 +278,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DATE)));
 	}
 
 	public String getTime() {
@@ -295,7 +295,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setTime(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TIME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TIME)));
 	}
 
 	public String getDateTime() {
@@ -320,7 +320,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setText(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TEXT)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TEXT)));
 	}
 
 	public Candle getCandle() {
@@ -341,7 +341,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setChange(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CHANGE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CHANGE)));
 	}
 
 	public double getNet() {
@@ -358,7 +358,7 @@ public class StockData extends DatabaseTable {
 		}
 
 		setNet(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET)));
 	}
 
 	public Macd getMacd() {
@@ -378,7 +378,7 @@ public class StockData extends DatabaseTable {
 			return;
 		}
 		setDirection(cursor.getInt(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIRECTION)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIRECTION)));
 	}
 
 	public int getVertex() {
@@ -394,7 +394,7 @@ public class StockData extends DatabaseTable {
 			return;
 		}
 		setVertex(cursor.getInt(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_VERTEX)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_VERTEX)));
 	}
 
 	public Calendar getCalendar() {

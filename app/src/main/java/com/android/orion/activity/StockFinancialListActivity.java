@@ -844,7 +844,7 @@ public class StockFinancialListActivity extends ListActivity implements
 				return;
 			}
 
-			String code = cursor.getString(cursor.getColumnIndex(DatabaseContract.COLUMN_CODE));
+			String code = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE));
 			TextView textView = (TextView) view;
 			if (TextUtils.equals(mAnalyzingStockCode, code)) {
 				textView.setTextColor(Color.RED);

@@ -100,6 +100,7 @@ public class QQFinance extends StockDataProvider {
 		if (TextUtils.equals(period, Period.MIN15)) return "m15";
 		if (TextUtils.equals(period, Period.MIN30)) return "m30";
 		if (TextUtils.equals(period, Period.MIN60)) return "m60";
+		// 数据源不提供 m90/m120，这两项由 StockDataProvider 从 5 分钟数据合成。
 		return "";
 	}
 
@@ -157,7 +158,7 @@ public class QQFinance extends StockDataProvider {
 
 		int result = RESULT_NONE;
 		for (String period : Period.PERIODS) {
-			if (Setting.getPeriod(period)) {
+			if (Setting.shouldDownloadPeriod(period)) {
 				result = downloadStockDataHistory(stock, period);
 			}
 		}
@@ -168,6 +169,8 @@ public class QQFinance extends StockDataProvider {
 		StockData stockData = new StockData(period);
 		stockData.setSE(stock.getSE());
 		stockData.setCode(stock.getCode());
+		// 清掉之前可能被实时接口写入的全 0 占位 K 线，再由历史接口重新写回有效数据。
+		mStockDatabaseManager.deleteInvalidStockData(stock.getSE(), stock.getCode(), period);
 		mStockDatabaseManager.getStockData(stockData);
 		stockData.setName(stock.getName());
 
@@ -297,12 +300,15 @@ public class QQFinance extends StockDataProvider {
 								stockData.setDate(dateTime[0]);
 								stockData.setTime("");
 								break;
-							case 2:
-								stockData.setDate(dateTime[0]);
-								if (Period.isMinutePeriod(stockData.getPeriod())) {
-									stockData.setTime(dateTime[1]);
-								}
-								break;
+						case 2:
+							stockData.setDate(dateTime[0]);
+							if (Period.isMinutePeriod(stockData.getPeriod())) {
+								stockData.setTime(dateTime[1]);
+							} else {
+								// 非分钟周期统一清空时间，避免沿用上一条残留时间导致同一天被当成不同 bar。
+								stockData.setTime("");
+							}
+							break;
 							default:
 								break;
 						}
@@ -315,6 +321,13 @@ public class QQFinance extends StockDataProvider {
 				stockData.getCandle().setClose(item.getDouble(2));
 				stockData.getCandle().setHigh(item.getDouble(3));
 				stockData.getCandle().setLow(item.getDouble(4));
+				// 历史接口偶尔会在开盘前返回当日全 0 的占位 K 线，跳过以免日线出现零价格。
+				if (stockData.getCandle().getOpen() <= 0
+						|| stockData.getCandle().getClose() <= 0
+						|| stockData.getCandle().getHigh() <= 0
+						|| stockData.getCandle().getLow() <= 0) {
+					continue;
+				}
 
 				if (i == klineArray.size() - 1) {
 					mergeStockDataDay(stockData);
@@ -323,12 +336,10 @@ public class QQFinance extends StockDataProvider {
 				if (bulkInsert) {
 					stockData.setCreated(Utility.getCurrentDateTimeString());
 					stockData.setModified(Utility.getCurrentDateTimeString());
-					if (Period.isMinutePeriod(stockData.getPeriod())) {
-						if (!stockDataMap.containsKey(stockData.getDateTime())) {
-							stockDataMap.put(stockData.getDateTime(), new StockData(stockData));
-							mContentValuesList.add(stockData.getContentValues());
-						}
-					} else {
+					// 日/周/月线也可能返回重复的日期，统一按日期时间去重，避免重复 K 线。
+					String dateTimeKey = stockData.getDateTime();
+					if (!stockDataMap.containsKey(dateTimeKey)) {
+						stockDataMap.put(dateTimeKey, new StockData(stockData));
 						mContentValuesList.add(stockData.getContentValues());
 					}
 				} else {
@@ -488,10 +499,20 @@ public class QQFinance extends StockDataProvider {
 			if (fields.length < 35) return;
 
 			// [3]当前价 [5]今开 [33]最高 [34]最低 [30]日期 [31]时间
-			stockData.getCandle().setOpen(Double.parseDouble(fields[5]));
-			stockData.getCandle().setClose(Double.parseDouble(fields[3]));
-			stockData.getCandle().setHigh(Double.parseDouble(fields[33]));
-			stockData.getCandle().setLow(Double.parseDouble(fields[34]));
+			double price = Double.parseDouble(fields[3]);
+			double open = Double.parseDouble(fields[5]);
+			double high = Double.parseDouble(fields[33]);
+			double low = Double.parseDouble(fields[34]);
+			// 开盘前腾讯实时接口会返回 0 值，不能用它覆盖已有的日线/分钟线。
+			if (price <= 0 || open <= 0 || high <= 0 || low <= 0) {
+				Log.d("return, invalid realtime OHLC: price=" + price
+						+ " open=" + open + " high=" + high + " low=" + low);
+				return;
+			}
+			stockData.getCandle().setOpen(open);
+			stockData.getCandle().setClose(price);
+			stockData.getCandle().setHigh(high);
+			stockData.getCandle().setLow(low);
 
 			if (fields.length > 30 && !TextUtils.isEmpty(fields[30])) {
 				// 腾讯时间字段格式为 yyyyMMddHHmmss，取前 8 位作为日期

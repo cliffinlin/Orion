@@ -346,6 +346,16 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return delete(DatabaseContract.StockData.CONTENT_URI, DatabaseContract.SELECTION_STOCK_PERIOD(se, code, period), null);
 	}
 
+	// 清理数据源在开盘前写入的全 0 占位 K 线，避免历史图表出现零价格。
+	public int deleteInvalidStockData(String se, String code, String period) {
+		String selection = DatabaseContract.SELECTION_STOCK_PERIOD(se, code, period)
+				+ " AND (" + DatabaseContract.COLUMN_OPEN + " <= 0"
+				+ " OR " + DatabaseContract.COLUMN_CLOSE + " <= 0"
+				+ " OR " + DatabaseContract.COLUMN_HIGH + " <= 0"
+				+ " OR " + DatabaseContract.COLUMN_LOW + " <= 0)";
+		return delete(DatabaseContract.StockData.CONTENT_URI, selection, null);
+	}
+
 	public int deleteStockData(long id) {
 		return delete(DatabaseContract.StockData.CONTENT_URI, DatabaseContract.SELECTION_ID(id), null);
 	}

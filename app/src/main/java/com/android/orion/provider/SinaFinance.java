@@ -601,7 +601,7 @@ public class SinaFinance extends StockDataProvider {
 		}
 
 		for (String period : Period.PERIODS) {
-			if (Setting.getPeriod(period)) {
+			if (Setting.shouldDownloadPeriod(period)) {
 				result = downloadStockDataHistory(stock, period);
 			}
 		}
@@ -723,12 +723,14 @@ public class SinaFinance extends StockDataProvider {
 								stockData.setDate(dateTime[0]);
 								stockData.setTime("");
 								break;
-							case 2:
-								stockData.setDate(dateTime[0]);
-								if (Period.isMinutePeriod(stockData.getPeriod())) {
-									stockData.setTime(dateTime[1]);
-								}
-								break;
+						case 2:
+							stockData.setDate(dateTime[0]);
+							if (Period.isMinutePeriod(stockData.getPeriod())) {
+								stockData.setTime(dateTime[1]);
+							} else {
+								stockData.setTime("");
+							}
+							break;
 							default:
 								break;
 						}
@@ -746,12 +748,10 @@ public class SinaFinance extends StockDataProvider {
 					if (bulkInsert) {
 						stockData.setCreated(Utility.getCurrentDateTimeString());
 						stockData.setModified(Utility.getCurrentDateTimeString());
-						if (Period.isMinutePeriod(stockData.getPeriod())) {
-							if (!stockDataMap.containsKey(stockData.getDateTime())) {
-								stockDataMap.put(stockData.getDateTime(), new StockData(stockData));
-								mContentValuesList.add(stockData.getContentValues());
-							}
-						} else {
+						// 所有周期统一按日期时间去重，避免数据源返回重复 bar 时写入重复 K 线。
+						String dateTimeKey = stockData.getDateTime();
+						if (!stockDataMap.containsKey(dateTimeKey)) {
+							stockDataMap.put(dateTimeKey, new StockData(stockData));
 							mContentValuesList.add(stockData.getContentValues());
 						}
 					} else {

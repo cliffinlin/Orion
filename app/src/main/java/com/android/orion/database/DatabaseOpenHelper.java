@@ -1,6 +1,7 @@
 package com.android.orion.database;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
@@ -40,6 +41,25 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 		if (db == null) {
 			return;
 		}
+
+		// v1 -> v2 只为 stock 表新增了两个周期的缩略图列，原地升级以保留用户数据。
+		// 等级/趋势字符串的长度兼容由 Period.fromLevelString/fromTrendString 处理。
+		if (oldVersion == 1 && newVersion >= DatabaseContract.DATABASE_VERSION) {
+			try {
+				db.beginTransaction();
+				addColumnIfNotExists(db, DatabaseContract.Stock.TABLE_NAME,
+						DatabaseContract.COLUMN_MIN120_THUMBNAIL);
+				addColumnIfNotExists(db, DatabaseContract.Stock.TABLE_NAME,
+						DatabaseContract.COLUMN_MIN90_THUMBNAIL);
+				db.setTransactionSuccessful();
+			} catch (Exception e) {
+				e.printStackTrace();
+			} finally {
+				db.endTransaction();
+			}
+			return;
+		}
+
 		try {
 			db.beginTransaction();
 			db.execSQL(DatabaseContract.Stock.DELETE_TABLE);
@@ -63,5 +83,25 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 	@Override
 	public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
 		onUpgrade(db, oldVersion, newVersion);
+	}
+
+	private static void addColumnIfNotExists(SQLiteDatabase db, String table, String column) {
+		Cursor cursor = db.rawQuery("PRAGMA table_info(" + table + ")", null);
+		try {
+			if (cursor == null) {
+				return;
+			}
+			int nameIndex = cursor.getColumnIndexOrThrow("name");
+			while (cursor.moveToNext()) {
+				if (column.equals(cursor.getString(nameIndex))) {
+					return;
+				}
+			}
+		} finally {
+			if (cursor != null) {
+				cursor.close();
+			}
+		}
+		db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + column + DatabaseContract.BLOB_TYPE);
 	}
 }

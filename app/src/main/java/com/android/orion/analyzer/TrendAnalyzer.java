@@ -981,25 +981,36 @@ public class TrendAnalyzer {
 		if (level == mStock.getTargetLevel(period)) {
 			lineRadius = THUMBNAIL_SIZE / 5f;
 			strokeWidth = 4f * THUMBNAIL_STROKE_WIDTH;
-			switch (period) {
-				case Period.MIN60:
-					addRadialLine(x, y, 0, lineRadius, color, strokeWidth);
-					break;
-				case Period.MIN30:
-					addRadialLine(x, y, 0, -lineRadius, color, strokeWidth);
-					break;
-				case Period.MIN15:
-					addRadialLine(x, y, lineRadius, 0, color, strokeWidth);
-					break;
-				case Period.MIN5:
-					double angleMin5 = Math.toRadians((float) Constant.MIN5 / (float) Constant.MIN60 * 360f);
-					float deltaX = (float) (lineRadius * Math.sin(angleMin5));
-					float deltaY = (float) (lineRadius * Math.cos(angleMin5));
-					addRadialLine(x, y, deltaX, deltaY, color, strokeWidth);
-					break;
-				default:
-					break;
-			}
+			addTargetRadialLine(period, x, y, lineRadius, color, strokeWidth);
+		}
+	}
+
+	// 各分钟周期在缩略图上使用不同方向的目标标记，避免新增周期与已有标记重合。
+	private void addTargetRadialLine(String period, float x, float y, float lineRadius,
+	                                 int color, float strokeWidth) {
+		int angleDegrees = -1;
+		if (TextUtils.equals(period, Period.MIN60)) {
+			addRadialLine(x, y, 0, lineRadius, color, strokeWidth);
+			return;
+		} else if (TextUtils.equals(period, Period.MIN30)) {
+			addRadialLine(x, y, 0, -lineRadius, color, strokeWidth);
+			return;
+		} else if (TextUtils.equals(period, Period.MIN15)) {
+			addRadialLine(x, y, lineRadius, 0, color, strokeWidth);
+			return;
+		} else if (TextUtils.equals(period, Period.MIN120)) {
+			angleDegrees = 60;
+		} else if (TextUtils.equals(period, Period.MIN90)) {
+			angleDegrees = 120;
+		} else if (TextUtils.equals(period, Period.MIN5)) {
+			angleDegrees = (int) ((float) Constant.MIN5 / (float) Constant.MIN60 * 360f);
+		}
+
+		if (angleDegrees >= 0) {
+			double angle = Math.toRadians(angleDegrees);
+			float deltaX = (float) (lineRadius * Math.sin(angle));
+			float deltaY = (float) (lineRadius * Math.cos(angle));
+			addRadialLine(x, y, deltaX, deltaY, color, strokeWidth);
 		}
 	}
 
@@ -1043,25 +1054,7 @@ public class TrendAnalyzer {
 			));
 			lineRadius = THUMBNAIL_SIZE / 5f;
 			strokeWidth = 4f * THUMBNAIL_STROKE_WIDTH;
-			switch (period) {
-				case Period.MIN60:
-					addRadialLine(x, y, 0, lineRadius, color, strokeWidth);
-					break;
-				case Period.MIN30:
-					addRadialLine(x, y, 0, -lineRadius, color, strokeWidth);
-					break;
-				case Period.MIN15:
-					addRadialLine(x, y, lineRadius, 0, color, strokeWidth);
-					break;
-				case Period.MIN5:
-					double angleMin5 = Math.toRadians((float) Constant.MIN5 / (float) Constant.MIN60 * 360f);
-					float deltaX = (float) (lineRadius * Math.sin(angleMin5));
-					float deltaY = (float) (lineRadius * Math.cos(angleMin5));
-					addRadialLine(x, y, deltaX, deltaY, color, strokeWidth);
-					break;
-				default:
-					break;
-			}
+			addTargetRadialLine(period, x, y, lineRadius, color, strokeWidth);
 		}
 	}
 

@@ -242,7 +242,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setSE(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_SE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SE)));
 	}
 
 	public String getCode() {
@@ -259,7 +259,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setCode(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CODE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CODE)));
 	}
 
 	public String getName() {
@@ -276,7 +276,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setName(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NAME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NAME)));
 	}
 
 	public String getPeriod() {
@@ -293,7 +293,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setPeriod(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PERIOD)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PERIOD)));
 	}
 
 	public String getDate() {
@@ -310,7 +310,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setDate(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DATE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DATE)));
 	}
 
 	public String getTime() {
@@ -327,7 +327,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setTime(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TIME)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TIME)));
 	}
 
 	public String getDateTime() {
@@ -360,7 +360,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setLevel(cursor.getInt(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_LEVEL)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_LEVEL)));
 	}
 
 	public String getType() {
@@ -377,7 +377,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setType(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TYPE)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TYPE)));
 	}
 
 	public int getFlag() {
@@ -394,7 +394,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setFlag(cursor.getInt(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_FLAG)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_FLAG)));
 	}
 
 	public int getDirection() {
@@ -411,7 +411,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setDirection(cursor.getInt(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_DIRECTION)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DIRECTION)));
 	}
 
 	public double getTurn() {
@@ -428,7 +428,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setTurn(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_TURN)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_TURN)));
 	}
 
 	public double getPrevNet() {
@@ -445,7 +445,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setPrevNet(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_PREV_NET)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_PREV_NET)));
 	}
 
 	public double getNet() {
@@ -462,7 +462,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setNet(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NET)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NET)));
 	}
 
 	public double getNextNet() {
@@ -479,7 +479,7 @@ public class StockTrend extends DatabaseTable {
 		}
 
 		setNextNet(cursor.getDouble(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_NEXT_NET)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_NEXT_NET)));
 	}
 
 	public void addFlag(int flag) {

@@ -112,7 +112,7 @@ public class DatabaseTable {
 			return;
 		}
 
-		setId(cursor.getLong(cursor.getColumnIndex(DatabaseContract.COLUMN_ID)));
+		setId(cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseContract.COLUMN_ID)));
 	}
 
 	public String getCreated() {
@@ -129,7 +129,7 @@ public class DatabaseTable {
 		}
 
 		setCreated(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_CREATED)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_CREATED)));
 	}
 
 	public String getModified() {
@@ -146,6 +146,6 @@ public class DatabaseTable {
 		}
 
 		setModified(cursor.getString(cursor
-				.getColumnIndex(DatabaseContract.COLUMN_MODIFIED)));
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_MODIFIED)));
 	}
 }
