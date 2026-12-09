@@ -110,13 +110,21 @@ public class Setting {
 		Preferences.putBoolean(SETTING_PERIOD_ + period.toUpperCase(), value);
 	}
 
-	// min90/min120 由 min5 合成；只要两者任一开启，就必须下载 min5 原始数据。
+	// 日/周/月/min90/min120 的最新一根都从 min5 合成；任一开启就必须下载 min5 原始数据。
 	public static boolean shouldDownloadPeriod(@NonNull String period) {
 		if (Period.isSynthesizedPeriod(period)) {
 			return false;
 		}
 		if (TextUtils.equals(period, Period.MIN5)) {
-			return getPeriod(Period.MIN5) || getPeriod(Period.MIN90) || getPeriod(Period.MIN120);
+			if (getPeriod(Period.MIN5)) {
+				return true;
+			}
+			for (String synthesisPeriod : Period.SYNTHESIS_LATEST_PERIODS) {
+				if (getPeriod(synthesisPeriod)) {
+					return true;
+				}
+			}
+			return false;
 		}
 		return getPeriod(period);
 	}

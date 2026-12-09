@@ -371,6 +371,21 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return update(DatabaseContract.StockData.CONTENT_URI, contentValues, DatabaseContract.SELECTION_STOCK_PERIOD_DATE_TIME(stockData.getSE(), stockData.getCode(), stockData.getPeriod(), stockData.getDate(), stockData.getTime()), null);
 	}
 
+	// 合成的最新一根统一走 upsert：命中同周期同日期时间则更新，否则插入。
+	public void upsertStockData(StockData stockData) {
+		if (stockData == null) {
+			return;
+		}
+		if (isStockDataExist(stockData)) {
+			stockData.setModified(Utility.getCurrentDateTimeString());
+			updateStockData(stockData, stockData.getContentValues());
+		} else {
+			stockData.setCreated(Utility.getCurrentDateTimeString());
+			stockData.setModified(Utility.getCurrentDateTimeString());
+			insertStockData(stockData);
+		}
+	}
+
 	public void updateStockData(Stock stock, String period, ArrayList<StockData> stockDataList) {
 		if (stock == null || stockDataList == null || stockDataList.size() == 0) {
 			return;

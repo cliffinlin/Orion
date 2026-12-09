@@ -13,6 +13,9 @@ import com.github.mikephil.charting.listener.OnChartGestureListener;
 import java.util.ArrayList;
 
 public class ChartSyncHelper {
+	/** 每个周期包含主图、副图两个图表，也是图表 item 的视图类型数量 */
+	public static final int CHARTS_PER_PERIOD = 2;
+
 	private final ArrayList<OnChartGestureListener> mOnChartGestureListenerList = new ArrayList<>();
 	Logger Log = Logger.getLogger();
 
@@ -34,8 +37,8 @@ public class ChartSyncHelper {
 			return;
 		}
 		for (int i = 0; i < Period.PERIODS.length; i++) {
-			int mainPosition = 2 * i;
-			int subPosition = 2 * i + 1;
+			int mainPosition = CHARTS_PER_PERIOD * i;
+			int subPosition = CHARTS_PER_PERIOD * i + 1;
 			if (combinedChartArrayMap.containsKey(mainPosition) && combinedChartArrayMap.containsKey(subPosition)) {
 				syncCharts(combinedChartArrayMap.get(mainPosition), combinedChartArrayMap.get(subPosition));
 			}

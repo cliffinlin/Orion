@@ -353,6 +353,8 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 				} while (cursor.moveToNext());
 			}
 
+			// 最新一根（含盘中进行中那根）统一由 synthesizeLatestBarsFromMin5 合成，
+			// 这里只负责到收线点为止的完整历史 bar。
 			if (need90) {
 				saveSynthesizedStockData(stock, Period.MIN90, min90List);
 			}
@@ -365,6 +367,145 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		} finally {
 			mStockDatabaseManager.closeCursor(cursor);
 		}
+	}
+
+	/**
+	 * 日/周/月/min120/min90 的最新一根统一从 min5 合成。
+	 * 历史部分仍走各自来源（日/周/月来自行情接口，min120/min90 由 synthesizeDerivedMinuteData
+	 * 从 min5 合成），这里只覆盖/补齐最新一根，保证五种周期口径一致。
+	 */
+	void synthesizeLatestBarsFromMin5(Stock stock) {
+		if (stock == null) {
+			return;
+		}
+
+		Cursor cursor = null;
+		try {
+			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(
+					stock.getSE(), stock.getCode(), Period.MIN5);
+			cursor = mStockDatabaseManager.queryStockData(selection, null,
+					DatabaseContract.ORDER_DATE_TIME_ASC);
+			if (cursor == null || cursor.getCount() == 0) {
+				return;
+			}
+
+			ArrayList<StockData> allMin5 = new ArrayList<>();
+			if (cursor.moveToFirst()) {
+				do {
+					StockData bar = new StockData(cursor);
+					// 跳过行情接口在开盘前写入的全 0 占位 bar，避免合成出零价格。
+					if (bar.getCandle().isEmpty()) {
+						continue;
+					}
+					allMin5.add(bar);
+				} while (cursor.moveToNext());
+			}
+			if (allMin5.isEmpty()) {
+				return;
+			}
+
+			StockData lastMin5 = allMin5.get(allMin5.size() - 1);
+			for (String period : Period.SYNTHESIS_LATEST_PERIODS) {
+				if (!Setting.getPeriod(period)) {
+					continue;
+				}
+				StockData latest = buildLatestBarFromMin5(stock, allMin5, period, lastMin5);
+				if (latest != null) {
+					mStockDatabaseManager.upsertStockData(latest);
+				}
+			}
+			Setting.setStockDataChanged(stock, true);
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			mStockDatabaseManager.closeCursor(cursor);
+		}
+	}
+
+	/**
+	 * 按周期取 lastMin5 所在桶（当日/当周/当月/当前收线桶）的所有 min5 合成一根 K 线。
+	 * 分钟周期的 date=当日、time=收线时间；日/周/月的 date=最新交易日、time 为空，
+	 * 与行情接口返回的周/月线日期语义一致（均为截至当前的最后交易日）。
+	 */
+	private StockData buildLatestBarFromMin5(Stock stock, ArrayList<StockData> allMin5,
+	                                          String period, StockData lastMin5) {
+		String closeTime = "";
+		if (Period.isMinutePeriod(period)) {
+			closeTime = getDerivedBarCloseTime(period, lastMin5.getTime());
+			if (TextUtils.isEmpty(closeTime)) {
+				return null;
+			}
+		}
+
+		ArrayList<StockData> bucketList = new ArrayList<>();
+		for (int i = allMin5.size() - 1; i >= 0; i--) {
+			StockData bar = allMin5.get(i);
+			if (!isInLatestBucket(period, bar, lastMin5, closeTime)) {
+				break;
+			}
+			bucketList.add(bar);
+		}
+		if (bucketList.isEmpty()) {
+			return null;
+		}
+		Collections.reverse(bucketList);
+
+		StockData merged = mergeStockDataMin(bucketList, bucketList.size());
+		if (merged == null || merged.getCandle().isEmpty()) {
+			return null;
+		}
+		merged.setDate(lastMin5.getDate());
+		merged.setTime(closeTime);
+		initMergedStockData(stock, merged, period);
+		return merged;
+	}
+
+	/**
+	 * bar 是否属于 lastMin5 所在的最新桶。min5 按时间升序，命中桶的 bar 连续，
+	 * 因此首次不命中即可停止回溯。
+	 */
+	private boolean isInLatestBucket(String period, StockData bar, StockData lastMin5,
+	                                  String closeTime) {
+		if (Period.isMinutePeriod(period)) {
+			return TextUtils.equals(bar.getDate(), lastMin5.getDate())
+					&& TextUtils.equals(getDerivedBarCloseTime(period, bar.getTime()), closeTime);
+		}
+		if (TextUtils.equals(period, Period.DAY)) {
+			return TextUtils.equals(bar.getDate(), lastMin5.getDate());
+		}
+		if (TextUtils.equals(period, Period.WEEK)) {
+			return TextUtils.equals(bar.getYear(), lastMin5.getYear())
+					&& TextUtils.equals(bar.getWeek(), lastMin5.getWeek());
+		}
+		if (TextUtils.equals(period, Period.MONTH)) {
+			return TextUtils.equals(bar.getYear(), lastMin5.getYear())
+					&& TextUtils.equals(bar.getMonth(), lastMin5.getMonth());
+		}
+		return false;
+	}
+
+	/**
+	 * 返回某个 5 分钟 bar 应归入的 min90/min120 收线时间。
+	 * min120：9:35~11:30 → 11:30，13:05~15:00 → 15:00。
+	 * min90：9:35~11:00 → 11:00，11:05~11:30 与 13:05~14:00 → 14:00，14:05~15:00 → 15:00。
+	 */
+	private static String getDerivedBarCloseTime(String period, String time) {
+		if (TextUtils.isEmpty(time)) {
+			return "";
+		}
+		if (TextUtils.equals(period, Period.MIN120)) {
+			return time.compareTo("11:30:00") <= 0 ? "11:30:00" : "15:00:00";
+		}
+		if (TextUtils.equals(period, Period.MIN90)) {
+			if (time.compareTo("11:00:00") <= 0) {
+				return "11:00:00";
+			}
+			if (time.compareTo("14:00:00") <= 0) {
+				return "14:00:00";
+			}
+			return "15:00:00";
+		}
+		return "";
 	}
 
 	private static void initMergedStockData(Stock stock, StockData stockData, String period) {
@@ -1120,6 +1261,10 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 						return;
 					}
 				}
+
+				// 日/周/月/min120/min90 的最新一根统一由 min5 合成。
+				// 放在实时快照之后，让合成结果覆盖快照写入的日线；停牌状态仍由快照接口更新。
+				synthesizeLatestBarsFromMin5(stock);
 
 				if (TextUtils.equals(Config.klineDataProvider, QQFinance.PROVIDER_NAME)) {
 					if (QQFinance.getInstance().downloadStockRealTime(stock) == RESULT_FAILED) {

@@ -40,6 +40,10 @@ public class Period {
 	public static final String[] PERIODS = {MONTH, WEEK, DAY, MIN120, MIN90, MIN60, MIN30, MIN15, MIN5};
 	public static final String[] PERIODS_R = {MIN5, MIN15, MIN30, MIN60, MIN90, MIN120, DAY, WEEK, MONTH};
 
+	// 这五种周期的最新一根统一由 min5 合成（历史部分各走各的来源：
+	// 日/周/月来自行情接口，min90/min120 全部由 min5 合成）。
+	public static final String[] SYNTHESIS_LATEST_PERIODS = {MONTH, WEEK, DAY, MIN120, MIN90};
+
 	// 老版本（database version 1）持久化的等级/趋势字符串只有 7 位，且 min120/min90 尚未插入。
 	// 读取时必须按老顺序解析，否则原有 target level 会整体错位。
 	private static final String[] LEGACY_PERIODS = {MONTH, WEEK, DAY, MIN60, MIN30, MIN15, MIN5};

@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.Loader;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.os.Bundle;
 import android.util.ArrayMap;
 import android.view.LayoutInflater;
@@ -15,6 +16,7 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
@@ -52,6 +54,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 	public static final int ITEM_VIEW_TYPE_MAIN = 0;
 	public static final int ITEM_VIEW_TYPE_SUB = 1;
+	public static final int ITEM_VIEW_TYPE_COUNT = ITEM_VIEW_TYPE_SUB + 1;
 	public static final int LOADER_ID_STOCK_LIST = Period.PERIODS.length + 1;
 	public static final int REQUEST_CODE_SETTING = 0;
 	private final List<Runnable> mSwitchActions = Arrays.asList(
@@ -71,6 +74,8 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	ArrayList<StockDataChartItemSub> mStockDataChartItemSubList = null;
 	ArrayList<StockDataChart> mStockDataChartList = null;
 	ArrayMap<Integer, CombinedChart> mCombinedChartMap = new ArrayMap<>();
+	// 保存各图表缩放/平移状态，key 为「周期索引*2 + 主/副」，与列表位置解耦
+	ArrayMap<Integer, Matrix> mChartViewPortMap = new ArrayMap<>();
 	ChartSyncHelper mChartSyncHelper = new ChartSyncHelper();
 	private int mCurrentSwitchActionIndex = 0;
 
@@ -126,6 +131,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	protected void onNewIntent(Intent intent) {
 		super.onNewIntent(intent);
 
+		mChartViewPortMap.clear();
 		onNewIntent();
 		initListView();
 		restartLoader();
@@ -231,6 +237,8 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	protected void onResume() {
 		super.onResume();
 
+		// 重新进入页面时丢弃已保存的视口，按全图显示
+		mChartViewPortMap.clear();
 		onNewIntent();
 		initListView();
 		updateStockDataChartItemList();
@@ -308,9 +316,9 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			for (int i = 0; i < Period.PERIODS.length; i++) {
 				mStockDataChartList.add(new StockDataChart(mStock, Period.PERIODS[i]));
 				mStockDataChartItemMainList.add(new StockDataChartItemMain(
-						mStockDataChartList.get(i)));
+						mStockDataChartList.get(i), i));
 				mStockDataChartItemSubList.add(new StockDataChartItemSub(
-						mStockDataChartList.get(i)));
+						mStockDataChartList.get(i), i));
 				mStockDataChartItemList.add(mStockDataChartItemMainList.get(i));
 				mStockDataChartItemList.add(mStockDataChartItemSubList.get(i));
 			}
@@ -509,6 +517,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			stockDataChart.setMainChartData();
 			stockDataChart.setSubChartData();
 
+			saveChartViewPort();
 			mStockDataChartArrayAdapter.notifyDataSetChanged();
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -527,9 +536,46 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		}
 	}
 
+	void saveChartViewPort() {
+		mChartViewPortMap.clear();
+		for (int i = 0; i < mCombinedChartMap.size(); i++) {
+			CombinedChart chart = mCombinedChartMap.valueAt(i);
+			if (chart != null) {
+				mChartViewPortMap.put(mCombinedChartMap.keyAt(i),
+						new Matrix(chart.getViewPortHandler().getMatrixTouch()));
+			}
+		}
+	}
+
+	void restoreChartViewPort(int key, CombinedChart chart) {
+		final Matrix viewPort = mChartViewPortMap.get(key);
+		if (viewPort == null || chart == null) {
+			return;
+		}
+		// 用 OnPreDrawListener 在图表测量完成后的第一帧绘制前同步恢复视口：
+		// 1) getView 时图表还没测量、视口边界为 0，直接 refresh 会把平移量夹成 0；
+		// 2) 若用 chart.post() 异步恢复，图表会先以默认全视图绘制一帧再跳回，
+		//    造成后台刷新时"闪一下全图"。pre-draw 时恢复可避免这一帧闪烁。
+		chart.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+			@Override
+			public boolean onPreDraw() {
+				chart.getViewTreeObserver().removeOnPreDrawListener(this);
+				if (chart.getWidth() > 0 && chart.getHeight() > 0) {
+					Matrix matrix = chart.getViewPortHandler().getMatrixTouch();
+					matrix.set(viewPort);
+					chart.getViewPortHandler().refresh(matrix, chart, false);
+					chart.invalidate();
+				}
+				return true;
+			}
+		});
+	}
+
 	void updateStockDataChartItemList() {
 		mStockDatabaseManager.getStockTrendMap(mStock, mStock.getStockTrendMap());
 		mStockDataChartItemList.clear();
+		// 周期列表可能变化，位置到图表的映射作废，避免同步到已不在列表里的图表
+		mCombinedChartMap.clear();
 		for (int i = 0; i < Period.PERIODS.length; i++) {
 			if (Setting.getPeriod(Period.PERIODS[i])) {
 				mStockDataChartItemMainList.get(i).mStockDataChart.setupStockTrendMap(mStock, Period.PERIODS[i], mStock.getStockTrendMap());
@@ -555,6 +601,8 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		}
 
 		mStock = mStockList.get(mStockListIndex);
+		// 切换股票后数据完全不同，丢弃旧股票的缩放/平移位置
+		mChartViewPortMap.clear();
 
 		updateStockDataChartItemList();
 		restartLoader();
@@ -609,17 +657,23 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	class StockDataChartItem {
 		int mItemViewType;
 		int mResource;
+		int mPeriodIndex;
 		StockDataChart mStockDataChart;
 
 		public StockDataChartItem(int itemViewType, int resource,
-		                          StockDataChart stockDataChart) {
+		                          StockDataChart stockDataChart, int periodIndex) {
 			mItemViewType = itemViewType;
 			mResource = resource;
 			mStockDataChart = stockDataChart;
+			mPeriodIndex = periodIndex;
 		}
 
 		public int getItemViewType() {
 			return mItemViewType;
+		}
+
+		public int getPeriodIndex() {
+			return mPeriodIndex;
 		}
 
 		public View getView(int position, Context context) {
@@ -627,15 +681,12 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			YAxis leftYAxis;
 			YAxis rightYAxis;
 
-			// For android 5 and above solution:
-			// if (view == null) {
+			// 每次刷新都新建图表：保持与首次进入一致的全新视口状态，
+			// 避免复用时残留的矩阵让新数据落到可视范围外导致空白。
 			View view = LayoutInflater.from(context).inflate(mResource, null);
 			ViewHolder viewHolder = new ViewHolder();
 			viewHolder.chart = view.findViewById(R.id.chart);
 			view.setTag(viewHolder);
-			// } else {
-			// viewHolder = (ViewHolder) view.getTag();
-			// }
 
 			viewHolder.chart.setBackgroundColor(Color.LTGRAY);
 			viewHolder.chart.setGridBackgroundColor(Color.LTGRAY);
@@ -679,7 +730,9 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 				viewHolder.chart.setData(mStockDataChart.mCombinedDataSub);
 				viewHolder.chart.setDescription("");
 			}
-			mCombinedChartMap.put(position, viewHolder.chart);
+			int chartKey = mPeriodIndex * ITEM_VIEW_TYPE_COUNT + mItemViewType;
+			restoreChartViewPort(chartKey, viewHolder.chart);
+			mCombinedChartMap.put(chartKey, viewHolder.chart);
 			mChartSyncHelper.syncCharts(mCombinedChartMap);
 			return view;
 		}
@@ -690,18 +743,18 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	}
 
 	class StockDataChartItemMain extends StockDataChartItem {
-		public StockDataChartItemMain(StockDataChart stockDataChart) {
+		public StockDataChartItemMain(StockDataChart stockDataChart, int periodIndex) {
 			super(ITEM_VIEW_TYPE_MAIN,
 					R.layout.activity_stock_data_chart_list_item_main,
-					stockDataChart);
+					stockDataChart, periodIndex);
 		}
 	}
 
 	class StockDataChartItemSub extends StockDataChartItem {
-		public StockDataChartItemSub(StockDataChart stockDataChart) {
+		public StockDataChartItemSub(StockDataChart stockDataChart, int periodIndex) {
 			super(ITEM_VIEW_TYPE_SUB,
 					R.layout.activity_stock_data_chart_list_item_sub,
-					stockDataChart);
+					stockDataChart, periodIndex);
 		}
 	}
 
@@ -714,8 +767,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		@Override
 		public View getView(int position, View convertView, ViewGroup parent) {
-			return getItem(position).getView(position,
-					getContext());
+			return getItem(position).getView(position, getContext());
 		}
 
 		@Override
@@ -725,8 +777,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		@Override
 		public int getViewTypeCount() {
-			// 只有主图/副图两种类型，不能返回 item 数量。
-			return 2;
+			return ITEM_VIEW_TYPE_COUNT;
 		}
 
 		@Override
