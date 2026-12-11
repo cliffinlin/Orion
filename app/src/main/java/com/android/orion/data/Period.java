@@ -40,9 +40,10 @@ public class Period {
 	public static final String[] PERIODS = {MONTH, WEEK, DAY, MIN120, MIN90, MIN60, MIN30, MIN15, MIN5};
 	public static final String[] PERIODS_R = {MIN5, MIN15, MIN30, MIN60, MIN90, MIN120, DAY, WEEK, MONTH};
 
-	// 这五种周期的最新一根统一由 min5 合成（历史部分各走各的来源：
-	// 日/周/月来自行情接口，min90/min120 全部由 min5 合成）。
-	public static final String[] SYNTHESIS_LATEST_PERIODS = {MONTH, WEEK, DAY, MIN120, MIN90};
+	// 这些周期的最新一根统一由 min5 合成。历史部分：日/周/月来自行情接口；
+	// min15/min30/min60/min90/min120 全部由 min5 合成，不再直接下载。
+	public static final String[] SYNTHESIS_LATEST_PERIODS =
+			{MONTH, WEEK, DAY, MIN120, MIN90, MIN60, MIN30, MIN15};
 
 	// 老版本（database version 1）持久化的等级/趋势字符串只有 7 位，且 min120/min90 尚未插入。
 	// 读取时必须按老顺序解析，否则原有 target level 会整体错位。
@@ -109,9 +110,13 @@ public class Period {
 		return MINUTE_PERIOD_SET.contains(period);
 	}
 
-	// 数据源不提供这两个周期的历史数据，统一由 5 分钟数据合成。
+	// 这些分钟周期统一由 5 分钟数据合成，不直接下载历史数据。
 	public static boolean isSynthesizedPeriod(String period) {
-		return TextUtils.equals(period, MIN120) || TextUtils.equals(period, MIN90);
+		return TextUtils.equals(period, MIN120)
+				|| TextUtils.equals(period, MIN90)
+				|| TextUtils.equals(period, MIN60)
+				|| TextUtils.equals(period, MIN30)
+				|| TextUtils.equals(period, MIN15);
 	}
 
 	public static int indexOf(String period) {

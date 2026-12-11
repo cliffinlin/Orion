@@ -371,19 +371,31 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return update(DatabaseContract.StockData.CONTENT_URI, contentValues, DatabaseContract.SELECTION_STOCK_PERIOD_DATE_TIME(stockData.getSE(), stockData.getCode(), stockData.getPeriod(), stockData.getDate(), stockData.getTime()), null);
 	}
 
-	// 合成的最新一根统一走 upsert：命中同周期同日期时间则更新，否则插入。
+	/**
+	 * 合成的最新一根统一走幂等写入。
+	 *
+	 * 之前的实现是「命中则 update、否则 insert」，但 buildLatestBarFromMin5 合成的 bar
+	 * 与历史/实时接口写入的 bar 在 date/time 口径上可能不一致（例如合成 bar 用 min5 的
+	 * date、time 为空，而快照 bar 带具体时间），导致 isStockDataExist 判重落空、每次下载
+	 * 都 INSERT 一根新的当日 K 线，图表上出现多根重复且持续增长。
+	 *
+	 * 这里改为按业务键（股票 + 周期 + 日期 + 时间）先删除再插入，保证同一根始终只有一条记录，
+	 * 同时清掉历史遗留的重复行。对日/周/月这类无具体时间的周期，删除条件只到日期，
+	 * 会把该日已有的快照/历史行一并替换为最新的合成结果。
+	 */
 	public void upsertStockData(StockData stockData) {
 		if (stockData == null) {
 			return;
 		}
-		if (isStockDataExist(stockData)) {
-			stockData.setModified(Utility.getCurrentDateTimeString());
-			updateStockData(stockData, stockData.getContentValues());
-		} else {
-			stockData.setCreated(Utility.getCurrentDateTimeString());
-			stockData.setModified(Utility.getCurrentDateTimeString());
-			insertStockData(stockData);
-		}
+		String now = Utility.getCurrentDateTimeString();
+		stockData.setCreated(now);
+		stockData.setModified(now);
+
+		String selection = DatabaseContract.SELECTION_STOCK_PERIOD_DATE_TIME(
+				stockData.getSE(), stockData.getCode(), stockData.getPeriod(),
+				stockData.getDate(), stockData.getTime());
+		delete(DatabaseContract.StockData.CONTENT_URI, selection, null);
+		insertStockData(stockData);
 	}
 
 	public void updateStockData(Stock stock, String period, ArrayList<StockData> stockDataList) {

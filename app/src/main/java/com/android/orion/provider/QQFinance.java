@@ -97,10 +97,7 @@ public class QQFinance extends StockDataProvider {
 		if (TextUtils.equals(period, Period.WEEK)) return "week";
 		if (TextUtils.equals(period, Period.MONTH)) return "month";
 		if (TextUtils.equals(period, Period.MIN5)) return "m5";
-		if (TextUtils.equals(period, Period.MIN15)) return "m15";
-		if (TextUtils.equals(period, Period.MIN30)) return "m30";
-		if (TextUtils.equals(period, Period.MIN60)) return "m60";
-		// 数据源不提供 m90/m120，这两项由 StockDataProvider 从 5 分钟数据合成。
+		// m15/m30/m60/m90/m120 不再直接下载，统一由 StockDataProvider 从 5 分钟数据合成。
 		return "";
 	}
 

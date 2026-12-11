@@ -110,7 +110,7 @@ public class Setting {
 		Preferences.putBoolean(SETTING_PERIOD_ + period.toUpperCase(), value);
 	}
 
-	// 日/周/月/min90/min120 的最新一根都从 min5 合成；任一开启就必须下载 min5 原始数据。
+	// 日/周/月及所有合成分钟周期的最新一根都从 min5 合成；任一开启就必须下载 min5 原始数据。
 	public static boolean shouldDownloadPeriod(@NonNull String period) {
 		if (Period.isSynthesizedPeriod(period)) {
 			return false;

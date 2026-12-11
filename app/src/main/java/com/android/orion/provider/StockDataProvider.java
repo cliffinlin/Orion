@@ -171,13 +171,23 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 
 	private static int getMin5BarCount(String period, String time) {
 		if (TextUtils.equals(period, Period.MIN120)) {
-			return 120 / 5;
+			return Period.MIN120_IN_MINUTES / Period.MIN5_IN_MINUTES;
 		}
-		// 最后一根 90 分钟线实际只有 12 根 5 分钟线（14:05 ~ 15:00）。
-		if (TextUtils.equals(time, "15:00:00")) {
-			return 12;
+		if (TextUtils.equals(period, Period.MIN90)) {
+			// 最后一根 90 分钟线实际只有 12 根 5 分钟线（14:05 ~ 15:00）。
+			return TextUtils.equals(time, "15:00:00")
+					? 12 : Period.MIN90_IN_MINUTES / Period.MIN5_IN_MINUTES;
 		}
-		return 90 / 5;
+		if (TextUtils.equals(period, Period.MIN60)) {
+			return Period.MIN60_IN_MINUTES / Period.MIN5_IN_MINUTES;
+		}
+		if (TextUtils.equals(period, Period.MIN30)) {
+			return Period.MIN30_IN_MINUTES / Period.MIN5_IN_MINUTES;
+		}
+		if (TextUtils.equals(period, Period.MIN15)) {
+			return Period.MIN15_IN_MINUTES / Period.MIN5_IN_MINUTES;
+		}
+		return 0;
 	}
 
 	@Override
@@ -298,108 +308,144 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 	}
 
 	/**
-	 * 两个数据源都没有 min90/min120 历史数据，统一从已下载的 min5 数据合成。
-	 * 必须在 min5 下载完成后调用；只要两个周期中有任意一个开启，就会准备 min5 原始数据。
+	 * 合成用的完整 min5 序列：stock_data（网络下载） + tdx_data（手工导入 TDX）。
+	 * 两个来源按 dateTime 严格去重，按时间升序，并与 min5 图表一致只保留最近
+	 * Config.HISTORY_LENGTH_MIN5 根。这样 90/120 分钟的起点不会晚于 min5 图表。
+	 */
+	private ArrayList<StockData> loadMin5ListForSynthesis(Stock stock) {
+		ArrayList<StockData> result = new ArrayList<>();
+		if (stock == null) {
+			return result;
+		}
+
+		ArrayMap<String, StockData> min5Map = new ArrayMap<>();
+
+		Cursor cursor = null;
+		try {
+			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(
+					stock.getSE(), stock.getCode(), Period.MIN5);
+			cursor = mStockDatabaseManager.queryStockData(selection, null,
+					DatabaseContract.ORDER_DATE_TIME_ASC);
+			if (cursor != null && cursor.moveToFirst()) {
+				do {
+					StockData bar = new StockData(cursor);
+					if (bar.getCandle().isEmpty()) {
+						continue;
+					}
+					String key = bar.getDateTime();
+					if (!min5Map.containsKey(key)) {
+						min5Map.put(key, bar);
+					}
+				} while (cursor.moveToNext());
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			mStockDatabaseManager.closeCursor(cursor);
+		}
+
+		ArrayList<String> contentList = new ArrayList<>();
+		mStockDatabaseManager.getTDXDataContentList(stock, Period.MIN5, contentList);
+		for (String content : contentList) {
+			if (TextUtils.isEmpty(content)) {
+				continue;
+			}
+			StockData bar = new StockData();
+			if (bar.fromTDXContent(content) == null || bar.getCandle().isEmpty()) {
+				continue;
+			}
+			bar.setPeriod(Period.MIN5);
+			bar.setSE(stock.getSE());
+			bar.setCode(stock.getCode());
+			bar.setName(stock.getName());
+			String key = bar.getDateTime();
+			if (!min5Map.containsKey(key)) {
+				min5Map.put(key, bar);
+			}
+		}
+
+		result.addAll(min5Map.values());
+		Collections.sort(result, StockData.comparator);
+		if (result.size() > Config.HISTORY_LENGTH_MIN5) {
+			result.subList(0, result.size() - Config.HISTORY_LENGTH_MIN5).clear();
+		}
+		return result;
+	}
+
+	/**
+	 * min15/min30/min60/min90/min120 的历史数据统一从完整 min5 历史合成。
+	 * 必须在 min5 下载完成后调用；只要任一合成周期开启，就会准备 min5 原始数据。
 	 */
 	void synthesizeDerivedMinuteData(Stock stock) {
 		if (stock == null) {
 			return;
 		}
 
-		boolean need90 = Setting.getPeriod(Period.MIN90);
-		boolean need120 = Setting.getPeriod(Period.MIN120);
-		if (!need90 && !need120) {
+		String[] minutePeriods = {
+				Period.MIN120, Period.MIN90, Period.MIN60, Period.MIN30, Period.MIN15
+		};
+		ArrayMap<String, ArrayList<StockData>> synthesizedMap = new ArrayMap<>();
+		ArrayMap<String, ArrayList<String>> closeTimesMap = new ArrayMap<>();
+		for (String period : minutePeriods) {
+			if (Setting.getPeriod(period)) {
+				synthesizedMap.put(period, new ArrayList<StockData>());
+				closeTimesMap.put(period, getDerivedBarCloseTimes(period));
+			}
+		}
+		if (synthesizedMap.isEmpty()) {
 			return;
 		}
 
-		Cursor cursor = null;
 		try {
-			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(
-					stock.getSE(), stock.getCode(), Period.MIN5);
-			cursor = mStockDatabaseManager.queryStockData(selection, null,
-					DatabaseContract.ORDER_DATE_TIME_ASC);
-			if (cursor == null || cursor.getCount() == 0) {
+			ArrayList<StockData> allMin5 = loadMin5ListForSynthesis(stock);
+			if (allMin5.isEmpty()) {
 				return;
 			}
 
-			ArrayList<String> times90 = getDatetimeMin90List();
-			ArrayList<String> times120 = getDatetimeMin120List();
 			ArrayList<StockData> growingMin5List = new ArrayList<>();
-			ArrayList<StockData> min90List = new ArrayList<>();
-			ArrayList<StockData> min120List = new ArrayList<>();
+			for (StockData stockDataMin5 : allMin5) {
+				growingMin5List.add(stockDataMin5);
 
-			if (cursor.moveToFirst()) {
-				do {
-					StockData stockDataMin5 = new StockData(cursor);
-					growingMin5List.add(stockDataMin5);
-
-					if (need90 && times90.contains(stockDataMin5.getTime())) {
-						StockData merged = mergeStockDataMin(growingMin5List,
-								getMin5BarCount(Period.MIN90, stockDataMin5.getTime()));
-						if (merged != null) {
-							initMergedStockData(stock, merged, Period.MIN90);
-							min90List.add(merged);
-						}
+				for (String period : minutePeriods) {
+					ArrayList<String> closeTimes = closeTimesMap.get(period);
+					if (closeTimes == null || !closeTimes.contains(stockDataMin5.getTime())) {
+						continue;
 					}
-
-					if (need120 && times120.contains(stockDataMin5.getTime())) {
-						StockData merged = mergeStockDataMin(growingMin5List,
-								getMin5BarCount(Period.MIN120, stockDataMin5.getTime()));
-						if (merged != null) {
-							initMergedStockData(stock, merged, Period.MIN120);
-							min120List.add(merged);
-						}
+					int count = getMin5BarCount(period, stockDataMin5.getTime());
+					if (count <= 0) {
+						continue;
 					}
-				} while (cursor.moveToNext());
+					StockData merged = mergeStockDataMin(growingMin5List, count);
+					if (merged != null) {
+						initMergedStockData(stock, merged, period);
+						synthesizedMap.get(period).add(merged);
+					}
+				}
 			}
 
 			// 最新一根（含盘中进行中那根）统一由 synthesizeLatestBarsFromMin5 合成，
 			// 这里只负责到收线点为止的完整历史 bar。
-			if (need90) {
-				saveSynthesizedStockData(stock, Period.MIN90, min90List);
-			}
-			if (need120) {
-				saveSynthesizedStockData(stock, Period.MIN120, min120List);
+			for (String period : minutePeriods) {
+				saveSynthesizedStockData(stock, period, synthesizedMap.get(period));
 			}
 			Setting.setStockDataChanged(stock, true);
 		} catch (Exception e) {
 			e.printStackTrace();
-		} finally {
-			mStockDatabaseManager.closeCursor(cursor);
 		}
 	}
 
 	/**
-	 * 日/周/月/min120/min90 的最新一根统一从 min5 合成。
-	 * 历史部分仍走各自来源（日/周/月来自行情接口，min120/min90 由 synthesizeDerivedMinuteData
-	 * 从 min5 合成），这里只覆盖/补齐最新一根，保证五种周期口径一致。
+	 * 日/周/月及所有合成分钟周期的最新一根统一从 min5 合成。
+	 * 历史部分：日/周/月来自行情接口，五个分钟周期由 synthesizeDerivedMinuteData 从 min5 合成；
+	 * 这里只覆盖/补齐最新一根，保证所有周期口径一致。
 	 */
 	void synthesizeLatestBarsFromMin5(Stock stock) {
 		if (stock == null) {
 			return;
 		}
 
-		Cursor cursor = null;
 		try {
-			String selection = DatabaseContract.SELECTION_STOCK_PERIOD(
-					stock.getSE(), stock.getCode(), Period.MIN5);
-			cursor = mStockDatabaseManager.queryStockData(selection, null,
-					DatabaseContract.ORDER_DATE_TIME_ASC);
-			if (cursor == null || cursor.getCount() == 0) {
-				return;
-			}
-
-			ArrayList<StockData> allMin5 = new ArrayList<>();
-			if (cursor.moveToFirst()) {
-				do {
-					StockData bar = new StockData(cursor);
-					// 跳过行情接口在开盘前写入的全 0 占位 bar，避免合成出零价格。
-					if (bar.getCandle().isEmpty()) {
-						continue;
-					}
-					allMin5.add(bar);
-				} while (cursor.moveToNext());
-			}
+			ArrayList<StockData> allMin5 = loadMin5ListForSynthesis(stock);
 			if (allMin5.isEmpty()) {
 				return;
 			}
@@ -417,8 +463,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 			Setting.setStockDataChanged(stock, true);
 		} catch (Exception e) {
 			e.printStackTrace();
-		} finally {
-			mStockDatabaseManager.closeCursor(cursor);
 		}
 	}
 
@@ -485,7 +529,30 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 	}
 
 	/**
-	 * 返回某个 5 分钟 bar 应归入的 min90/min120 收线时间。
+	 * 返回合成分钟周期全部收线时间（已按交易时序升序）。
+	 */
+	private static ArrayList<String> getDerivedBarCloseTimes(String period) {
+		if (TextUtils.equals(period, Period.MIN120)) {
+			return getDatetimeMin120List();
+		}
+		if (TextUtils.equals(period, Period.MIN90)) {
+			return getDatetimeMin90List();
+		}
+		if (TextUtils.equals(period, Period.MIN60)) {
+			return getDatetimeMin60List();
+		}
+		if (TextUtils.equals(period, Period.MIN30)) {
+			return getDatetimeMinL30ist();
+		}
+		if (TextUtils.equals(period, Period.MIN15)) {
+			return getDatetimeMin15List();
+		}
+		return null;
+	}
+
+	/**
+	 * 返回某个 5 分钟 bar 应归入的合成周期收线时间。
+	 * 规则：取第一个不早于该 bar 时间的收线时间；跨午休的分桶由收线时间表天然处理。
 	 * min120：9:35~11:30 → 11:30，13:05~15:00 → 15:00。
 	 * min90：9:35~11:00 → 11:00，11:05~11:30 与 13:05~14:00 → 14:00，14:05~15:00 → 15:00。
 	 */
@@ -493,19 +560,16 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		if (TextUtils.isEmpty(time)) {
 			return "";
 		}
-		if (TextUtils.equals(period, Period.MIN120)) {
-			return time.compareTo("11:30:00") <= 0 ? "11:30:00" : "15:00:00";
+		ArrayList<String> closeTimes = getDerivedBarCloseTimes(period);
+		if (closeTimes == null || closeTimes.isEmpty()) {
+			return "";
 		}
-		if (TextUtils.equals(period, Period.MIN90)) {
-			if (time.compareTo("11:00:00") <= 0) {
-				return "11:00:00";
+		for (String closeTime : closeTimes) {
+			if (time.compareTo(closeTime) <= 0) {
+				return closeTime;
 			}
-			if (time.compareTo("14:00:00") <= 0) {
-				return "14:00:00";
-			}
-			return "15:00:00";
 		}
-		return "";
+		return closeTimes.get(closeTimes.size() - 1);
 	}
 
 	private static void initMergedStockData(Stock stock, StockData stockData, String period) {
@@ -785,17 +849,11 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		}
 
 		try {
-//			ArrayList<String> datetimeMin5List = new ArrayList<>();//based on min5
-			ArrayList<String> datetimeMin15List = getDatetimeMin15List();
-			ArrayList<String> datetimeMin30List = getDatetimeMinL30ist();
-			ArrayList<String> datetimeMin60List = getDatetimeMin60List();
-
+			// TDX 文件只有 5 分钟原始数据。15/30/60/90/120 分钟历史统一由
+			// synthesizeDerivedMinuteData() 从 min5 合成并写回 stock_data/tdx_data，
+			// 这里不再级联合成一遍再写入 tdx_data，避免重复计算与被下载链路覆盖。
 			ArrayList<StockData> stockDataMin5List = new ArrayList<>();
-			ArrayList<StockData> stockDataMin15List = new ArrayList<>();
-			ArrayList<StockData> stockDataMin30List = new ArrayList<>();
-			ArrayList<StockData> stockDataMin60List = new ArrayList<>();
-			for (int i = 0; i < contentList.size(); i++) {
-				String content = contentList.get(i);
+			for (String content : contentList) {
 				if (TextUtils.isEmpty(content)) {
 					continue;
 				}
@@ -806,32 +864,8 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 				}
 
 				stockDataMin5List.add(stockDataMin5);
-
-				if (datetimeMin15List.contains(stockDataMin5.getTime())) {
-					StockData stockData15 = mergeStockDataMin(stockDataMin5List, 15 / 5);
-					if (stockData15 != null) {
-						stockDataMin15List.add(stockData15);
-					}
-				}
-
-				if (datetimeMin30List.contains(stockDataMin5.getTime())) {
-					StockData stockData30 = mergeStockDataMin(stockDataMin15List, 30 / 15);
-					if (stockData30 != null) {
-						stockDataMin30List.add(stockData30);
-					}
-				}
-
-				if (datetimeMin60List.contains(stockDataMin5.getTime())) {
-					StockData stockData60 = mergeStockDataMin(stockDataMin30List, 60 / 30);
-					if (stockData60 != null) {
-						stockDataMin60List.add(stockData60);
-					}
-				}
 			}
 			saveTDXDatabase(stock, Period.MIN5, stockDataMin5List);
-			saveTDXDatabase(stock, Period.MIN15, stockDataMin15List);
-			saveTDXDatabase(stock, Period.MIN30, stockDataMin30List);
-			saveTDXDatabase(stock, Period.MIN60, stockDataMin60List);
 
 			mStockDatabaseManager.deleteStockData(stock);
 			mStockDatabaseManager.deleteStockTrend(stock);
@@ -903,8 +937,13 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 					continue;
 				}
 				if (stockData.fromTDXContent(content) != null) {
-					contentValuesList.add(stockData.getContentValues());
-					stockDataMap.put(stockData.getDateTime(), new StockData(stockData));
+					// TDX 历史可能与网络下载重叠，必须与 stockDataMap 用同一把 key 去重，
+					// 否则 contentValuesList 会写入重复 K 线，合成周期的根数翻倍、历史起点被裁剪掉。
+					String dateTimeKey = stockData.getDateTime();
+					if (!stockDataMap.containsKey(dateTimeKey)) {
+						stockDataMap.put(dateTimeKey, new StockData(stockData));
+						contentValuesList.add(stockData.getContentValues());
+					}
 				}
 			}
 		} catch (Exception e) {
@@ -1247,7 +1286,7 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 					}
 				}
 
-				// 数据源不提供 min90/min120，下载完 min5 后立即合成。
+				// 数据源不提供 min15/min30/min60/min90/min120，下载完 min5 后立即合成。
 				synthesizeDerivedMinuteData(stock);
 
 				if (TextUtils.equals(Config.klineDataProvider, QQFinance.PROVIDER_NAME)) {
@@ -1262,7 +1301,7 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 					}
 				}
 
-				// 日/周/月/min120/min90 的最新一根统一由 min5 合成。
+				// 日/周/月及五个合成分钟周期的最新一根统一由 min5 合成。
 				// 放在实时快照之后，让合成结果覆盖快照写入的日线；停牌状态仍由快照接口更新。
 				synthesizeLatestBarsFromMin5(stock);
 

@@ -434,6 +434,8 @@ public class StorageActivity extends DatabaseActivity {
 						stock.getName());
 				xmlSerialize(xmlSerializer, DatabaseContract.COLUMN_FLAG,
 						String.valueOf(stock.getFlag()));
+				xmlSerialize(xmlSerializer, DatabaseContract.COLUMN_HOLD,
+						String.valueOf(stock.getHold()));
 				count++;
 			} catch (Exception e) {
 				e.printStackTrace();
