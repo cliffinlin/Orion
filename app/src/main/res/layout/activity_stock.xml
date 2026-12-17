@@ -408,48 +408,100 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="start"
+                    android:gravity="start|center_vertical"
                     android:orientation="horizontal">
 
-                    <CheckBox
-                        android:id="@+id/checkbox_target"
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/target"
-                        android:textSize="14sp" />
+                        android:textColor="@color/colorTextPrimary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                    <RadioGroup
-                        android:id="@+id/radiogroup_term"
+                    <FrameLayout
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:orientation="horizontal">
+                        android:layout_height="36dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_spinner_target">
 
-                        <RadioButton
-                            android:id="@+id/radio_short"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/short_term"
-                            android:textSize="14sp" />
+                        <Spinner
+                            android:id="@+id/spinner_target_term"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@null"
+                            android:spinnerMode="dialog" />
 
-                        <RadioButton
-                            android:id="@+id/radio_medium"
+                        <TextView
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="@string/medium_term"
-                            android:textSize="14sp" />
+                            android:layout_height="match_parent"
+                            android:layout_gravity="end"
+                            android:layout_marginEnd="10dp"
+                            android:gravity="center_vertical"
+                            android:importantForAccessibility="no"
+                            android:text="▾"
+                            android:textColor="@color/colorTextPrimary"
+                            android:textSize="12sp" />
+                    </FrameLayout>
 
-                        <RadioButton
-                            android:id="@+id/radio_long"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="@string/long_term"
-                            android:textSize="14sp" />
-                    </RadioGroup>
                 </LinearLayout>
 
+            </LinearLayout>
+
+            <!-- 编辑 level 的档位标签页：仅切换当前编辑目标位，不影响 Target 波段 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tab_edit_short"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_tab_edit_level"
+                    android:gravity="center"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="@string/short_term_level"
+                    android:textColor="@drawable/selector_tab_edit_level_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tab_edit_medium"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/selector_tab_edit_level"
+                    android:gravity="center"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="@string/medium_term_level"
+                    android:textColor="@drawable/selector_tab_edit_level_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tab_edit_long"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/selector_tab_edit_level"
+                    android:gravity="center"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="@string/long_term_level"
+                    android:textColor="@drawable/selector_tab_edit_level_text"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <HorizontalScrollView

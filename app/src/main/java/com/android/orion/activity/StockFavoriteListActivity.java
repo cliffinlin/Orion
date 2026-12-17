@@ -29,6 +29,7 @@ import com.android.orion.constant.Constant;
 import com.android.orion.data.Period;
 import com.android.orion.database.DatabaseContract;
 import com.android.orion.database.Stock;
+import com.android.orion.database.StockTrend;
 import com.android.orion.setting.Setting;
 import com.android.orion.utility.Preferences;
 import com.android.orion.utility.Symbol;
@@ -813,7 +814,7 @@ public class StockFavoriteListActivity extends ListActivity implements
         openFavoriteChartList(id);
     }
 
-    private void onBandCellClick(long stockId, int bandFlag) {
+    private void onBandCellClick(long stockId, int bandTerm) {
         long currentTime = System.currentTimeMillis();
         if (currentTime - mLastClickTime < CLICK_INTERVAL) {
             return;
@@ -824,42 +825,29 @@ public class StockFavoriteListActivity extends ListActivity implements
             return;
         }
 
+        // 点击缩略图设置该股票的查看波段（短线看短线、中线看中线、长线看长线），
+        // 持久化到该股票的 ViewTerm 供图表页读取；不切换 Target 波段，也不传 extra。
         mStock.setId(stockId);
         mStockDatabaseManager.getStockById(mStock);
-
-        if (mStock.hasFlag(Stock.FLAG_TARGET) && !mStock.hasFlag(bandFlag)) {
-            if (bandFlag == Stock.FLAG_SHORT) {
-                mStock.removeFlag(Stock.FLAG_MEDIUM);
-                mStock.removeFlag(Stock.FLAG_LONG);
-                mStock.addFlag(Stock.FLAG_SHORT);
-            } else if (bandFlag == Stock.FLAG_MEDIUM) {
-                mStock.removeFlag(Stock.FLAG_SHORT);
-                mStock.removeFlag(Stock.FLAG_LONG);
-                mStock.addFlag(Stock.FLAG_MEDIUM);
-            } else if (bandFlag == Stock.FLAG_LONG) {
-                mStock.removeFlag(Stock.FLAG_SHORT);
-                mStock.removeFlag(Stock.FLAG_MEDIUM);
-                mStock.addFlag(Stock.FLAG_LONG);
-            }
-            mStockDatabaseManager.updateStockFlag(mStock);
-            mBackgroundHandler.analyze(mStock);
+        if (mStock.getViewTerm() != bandTerm) {
+            mStock.setViewTerm(bandTerm);
+            mStockDatabaseManager.updateStockViewTerm(mStock);
         }
-
         openFavoriteChartList(stockId);
     }
 
-    private int getBandFlagFromColumn(String columnName) {
+    private int getBandTermFromColumn(String columnName) {
         if (DatabaseContract.COLUMN_SHORT_TREND_THUMBNAIL.equals(columnName)
                 || DatabaseContract.COLUMN_SHORT_RADAR_THUMBNAIL.equals(columnName)) {
-            return Stock.FLAG_SHORT;
+            return StockTrend.TERM_SHORT;
         } else if (DatabaseContract.COLUMN_MEDIUM_TREND_THUMBNAIL.equals(columnName)
                 || DatabaseContract.COLUMN_MEDIUM_RADAR_THUMBNAIL.equals(columnName)) {
-            return Stock.FLAG_MEDIUM;
+            return StockTrend.TERM_MEDIUM;
         } else if (DatabaseContract.COLUMN_LONG_TREND_THUMBNAIL.equals(columnName)
                 || DatabaseContract.COLUMN_LONG_RADAR_THUMBNAIL.equals(columnName)) {
-            return Stock.FLAG_LONG;
+            return StockTrend.TERM_LONG;
         }
-        return Stock.FLAG_NONE;
+        return StockTrend.TERM_NONE;
     }
 
     @Override
@@ -1050,13 +1038,13 @@ public class StockFavoriteListActivity extends ListActivity implements
                 view.setVisibility(Setting.getPeriod(period) && Setting.getDisplayThumbnail() ? View.VISIBLE : View.GONE);
             } else {
                 view.setVisibility(View.VISIBLE);
-                int bandFlag = getBandFlagFromColumn(columnName);
-                if (bandFlag != Stock.FLAG_NONE) {
+                int bandTerm = getBandTermFromColumn(columnName);
+                if (bandTerm != StockTrend.TERM_NONE) {
                     final long stockId = mColumnIndexId != -1 ? cursor.getLong(mColumnIndexId) : DatabaseContract.INVALID_ID;
-                    final int flag = bandFlag;
+                    final int term = bandTerm;
                     view.setClickable(true);
                     view.setLongClickable(true);
-                    view.setOnClickListener(v -> onBandCellClick(stockId, flag));
+                    view.setOnClickListener(v -> onBandCellClick(stockId, term));
                     view.setOnLongClickListener(v -> {
                         openStockListByLongPress();
                         return true;
@@ -1120,11 +1108,15 @@ public class StockFavoriteListActivity extends ListActivity implements
                         net = cursor.getDouble(mColumnIndexNet);
                     }
                     setTextColorByValue(textView, net);
-                } else if (DatabaseContract.COLUMN_NET.equals(columnName) ||
-                        DatabaseContract.COLUMN_SIGNAL.equals(columnName)) {
+                } else if (DatabaseContract.COLUMN_NET.equals(columnName)) {
                     double value = cursor.getDouble(columnIndex);
                     textView.setText(String.valueOf(value));
                     setTextColorByValue(textView, value);
+                } else if (DatabaseContract.COLUMN_SIGNAL.equals(columnName)) {
+                    double value = cursor.getDouble(columnIndex);
+                    textView.setText(String.valueOf(value));
+                    // signal 现为目标雷达点质心角度（度，[0,360)），按 sin 的正负区分加仓(绿)/减仓(红)
+                    setTextColorByValue(textView, Math.sin(Math.toRadians(value)));
                 } else if (DatabaseContract.COLUMN_BUY_PROFIT.equals(columnName)) {
                     if (hasFlagTarget(cursor)) {
                         double profit = cursor.getDouble(columnIndex);

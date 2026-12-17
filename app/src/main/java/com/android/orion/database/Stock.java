@@ -43,9 +43,6 @@ public class Stock extends DatabaseTable {
 	public static final int FLAG_NONE = 0;
 	public static final int FLAG_FAVORITE = 1 << 0;
 	public static final int FLAG_TARGET = 1 << 1;
-	public static final int FLAG_SHORT = 1 << 2;
-	public static final int FLAG_MEDIUM = 1 <<3;
-	public static final int FLAG_LONG = 1 << 4;
 
 	public static final double ROI_COEFFICIENT = 10;
 
@@ -63,6 +60,10 @@ public class Stock extends DatabaseTable {
 		}
 	}
 	private int mFlag;
+	// 目标位波段（短/中/长）：用于操作、仓位通知与雷达缩略图着色
+	private int mTargetTerm;
+	// 当前查看的趋势图波段（短/中/长）：仅记录用户想看的档位
+	private int mViewTerm;
 
 	private String mClasses;
 	private String mSE;
@@ -123,6 +124,9 @@ public class Stock extends DatabaseTable {
 	private byte[] mLongTrendThumbnail;
 	private byte[] mLongRadarThumbnail;
 	private double mSignal;
+	// 仓位建议（运行时计算，不入库）
+	private long mTargetHold;
+	private long mSuggest;
 	private double mTee;
 	private long mHedgeable;
 
@@ -150,6 +154,8 @@ public class Stock extends DatabaseTable {
 		mPinyin = "";
 
 		mFlag = FLAG_NONE;
+		mTargetTerm = StockTrend.TERM_NONE;
+		mViewTerm = StockTrend.TERM_NONE;
 		mLocked = 0;
 		mQuota = 0;
 		mTrading = 0;
@@ -204,6 +210,8 @@ public class Stock extends DatabaseTable {
 		mSellVolume = 0;
 		mSellProfit = 0;
 		mSignal = 0;
+		mTargetHold = 0;
+		mSuggest = 0;
 		mTee = 0;
 		mHedgeable = 0;
 	}
@@ -213,6 +221,8 @@ public class Stock extends DatabaseTable {
 		ContentValues contentValues = super.getContentValues();
 
 		contentValues.put(DatabaseContract.COLUMN_FLAG, mFlag);
+		contentValues.put(DatabaseContract.COLUMN_TARGET_TERM, mTargetTerm);
+		contentValues.put(DatabaseContract.COLUMN_VIEW_TERM, mViewTerm);
 
 		contentValues.put(DatabaseContract.COLUMN_CLASSES, mClasses);
 		contentValues.put(DatabaseContract.COLUMN_SE, mSE);
@@ -311,6 +321,8 @@ public class Stock extends DatabaseTable {
 		ContentValues contentValues = super.getContentValues();
 
 		contentValues.put(DatabaseContract.COLUMN_FLAG, mFlag);
+		contentValues.put(DatabaseContract.COLUMN_TARGET_TERM, mTargetTerm);
+		contentValues.put(DatabaseContract.COLUMN_VIEW_TERM, mViewTerm);
 		contentValues.put(DatabaseContract.COLUMN_CLASSES, mClasses);
 		contentValues.put(DatabaseContract.COLUMN_SE, mSE);
 		contentValues.put(DatabaseContract.COLUMN_CODE, mCode);
@@ -356,6 +368,8 @@ public class Stock extends DatabaseTable {
 		}
 
 		setFlag(stock.mFlag);
+		setTargetTerm(stock.mTargetTerm);
+		setViewTerm(stock.mViewTerm);
 
 		setRoi(stock.mRoi);
 		setIR(stock.mIR);
@@ -438,6 +452,8 @@ public class Stock extends DatabaseTable {
 		}
 
 		setFlag(cursor);
+		setTargetTerm(cursor);
+		setViewTerm(cursor);
 
 		setRoi(cursor);
 		setIR(cursor);
@@ -1348,22 +1364,22 @@ public class Stock extends DatabaseTable {
 				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SELL_PROFIT)));
 	}
 
-	public void setTrendThumbnail(byte[] trendThumbnail, int flag) {
-		if (flag == FLAG_SHORT) {
+	public void setTrendThumbnail(byte[] trendThumbnail, int term) {
+		if (term == StockTrend.TERM_SHORT) {
 			setShortTrendThumbnail(trendThumbnail);
-		} else if (flag == FLAG_MEDIUM) {
+		} else if (term == StockTrend.TERM_MEDIUM) {
 			setMediumTrendThumbnail(trendThumbnail);
-		} else if (flag == FLAG_LONG) {
+		} else if (term == StockTrend.TERM_LONG) {
 			setLongTrendThumbnail(trendThumbnail);
 		}
 	}
 
-	public void setRadarThumbnail(byte[] radarThumbnail, int flag) {
-		if (flag == FLAG_SHORT) {
+	public void setRadarThumbnail(byte[] radarThumbnail, int term) {
+		if (term == StockTrend.TERM_SHORT) {
 			setShortRadarThumbnail(radarThumbnail);
-		} else if (flag == FLAG_MEDIUM) {
+		} else if (term == StockTrend.TERM_MEDIUM) {
 			setMediumRadarThumbnail(radarThumbnail);
-		} else if (flag == FLAG_LONG) {
+		} else if (term == StockTrend.TERM_LONG) {
 			setLongRadarThumbnail(radarThumbnail);
 		}
 	}
@@ -1489,6 +1505,22 @@ public class Stock extends DatabaseTable {
 				.getColumnIndexOrThrow(DatabaseContract.COLUMN_SIGNAL)));
 	}
 
+	public long getTargetHold() {
+		return mTargetHold;
+	}
+
+	public void setTargetHold(long targetHold) {
+		mTargetHold = targetHold;
+	}
+
+	public long getSuggest() {
+		return mSuggest;
+	}
+
+	public void setSuggest(long suggest) {
+		mSuggest = suggest;
+	}
+
 	public double getTee() {
 		return mTee;
 	}
@@ -1535,6 +1567,45 @@ public class Stock extends DatabaseTable {
 
 	public boolean hasFlag(int flag) {
 		return (mFlag & flag) == flag;
+	}
+
+	public int getTargetTerm() {
+		return mTargetTerm;
+	}
+
+	public void setTargetTerm(int term) {
+		mTargetTerm = normalizeTerm(term);
+	}
+
+	void setTargetTerm(Cursor cursor) {
+		if (cursor == null || cursor.isClosed()) {
+			return;
+		}
+		int index = cursor.getColumnIndex(DatabaseContract.COLUMN_TARGET_TERM);
+		setTargetTerm(index >= 0 ? cursor.getInt(index) : StockTrend.TERM_NONE);
+	}
+
+	public int getViewTerm() {
+		return mViewTerm;
+	}
+
+	public void setViewTerm(int term) {
+		mViewTerm = normalizeTerm(term);
+	}
+
+	void setViewTerm(Cursor cursor) {
+		if (cursor == null || cursor.isClosed()) {
+			return;
+		}
+		int index = cursor.getColumnIndex(DatabaseContract.COLUMN_VIEW_TERM);
+		setViewTerm(index >= 0 ? cursor.getInt(index) : StockTrend.TERM_NONE);
+	}
+
+	private static int normalizeTerm(int term) {
+		if (term == StockTrend.TERM_SHORT || term == StockTrend.TERM_MEDIUM || term == StockTrend.TERM_LONG) {
+			return term;
+		}
+		return StockTrend.TERM_NONE;
 	}
 
 	public ArrayList<StockFinancial> getFinancialList() {
@@ -1587,23 +1658,15 @@ public class Stock extends DatabaseTable {
 	}
 
 	public int getTargetLevel(String period) {
-		if (hasFlag(FLAG_SHORT)) {
-			return getShortLevel(period);
-		} else if (hasFlag(FLAG_MEDIUM)) {
-			return getMediumLevel(period);
-		} else if (hasFlag(FLAG_LONG)) {
-			return getLongLevel(period);
-		} else {
-			return StockTrend.LEVEL_NONE;
-		}
+		return getTargetLevel(period, mTargetTerm);
 	}
 
-	public int getTargetLevel(String period, int flag) {
-		if (flag == FLAG_SHORT) {
+	public int getTargetLevel(String period, int term) {
+		if (term == StockTrend.TERM_SHORT) {
 			return getShortLevel(period);
-		} else if (flag == FLAG_MEDIUM) {
+		} else if (term == StockTrend.TERM_MEDIUM) {
 			return getMediumLevel(period);
-		} else if (flag == FLAG_LONG) {
+		} else if (term == StockTrend.TERM_LONG) {
 			return getLongLevel(period);
 		} else {
 			return StockTrend.LEVEL_NONE;
@@ -1611,21 +1674,15 @@ public class Stock extends DatabaseTable {
 	}
 
 	public void setTargetLevel(String period, int level) {
-		if (hasFlag(FLAG_SHORT)) {
-			setShortLevel(period, level);
-		} else if (hasFlag(FLAG_MEDIUM)) {
-			setMediumLevel(period, level);
-		} else if (hasFlag(FLAG_LONG)) {
-			setLongLevel(period, level);
-		}
+		setTargetLevel(period, level, mTargetTerm);
 	}
 
-	public void setTargetLevel(String period, int level, int flag) {
-		if (flag == FLAG_SHORT) {
+	public void setTargetLevel(String period, int level, int term) {
+		if (term == StockTrend.TERM_SHORT) {
 			setShortLevel(period, level);
-		} else if (flag == FLAG_MEDIUM) {
+		} else if (term == StockTrend.TERM_MEDIUM) {
 			setMediumLevel(period, level);
-		} else if (flag == FLAG_LONG) {
+		} else if (term == StockTrend.TERM_LONG) {
 			setLongLevel(period, level);
 		}
 	}

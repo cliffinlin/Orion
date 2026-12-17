@@ -76,6 +76,24 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		updateStock(stock, contentValues);
 	}
 
+	public void updateStockViewTerm(Stock stock) {
+		if (stock == null) {
+			return;
+		}
+		ContentValues contentValues = new ContentValues();
+		contentValues.put(DatabaseContract.COLUMN_VIEW_TERM, stock.getViewTerm());
+		updateStock(stock, contentValues);
+	}
+
+	public void updateStockTargetTerm(Stock stock) {
+		if (stock == null) {
+			return;
+		}
+		ContentValues contentValues = new ContentValues();
+		contentValues.put(DatabaseContract.COLUMN_TARGET_TERM, stock.getTargetTerm());
+		updateStock(stock, contentValues);
+	}
+
 	public Cursor queryStock(String selection, String[] selectionArgs, String sortOrder) {
 		return query(DatabaseContract.Stock.CONTENT_URI, DatabaseContract.Stock.PROJECTION_ALL, selection, selectionArgs, sortOrder);
 	}

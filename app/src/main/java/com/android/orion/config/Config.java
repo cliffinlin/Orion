@@ -15,6 +15,9 @@ public class Config {
 
 	public static final String MESSAGE_CHANNEL_ID = "message_channel";
 	public static final String MESSAGE_CHANNEL_NAME = "Message Channel";
+	// 换新 ID 使渠道以静音配置重建（渠道 sound/vibration 创建后不可修改）；HIGH 重要性保留横幅提醒
+	public static final String POSITION_CHANNEL_ID = "position_channel_silent";
+	public static final String POSITION_CHANNEL_NAME = "Position Alert";
 
 	public static final int COLOR_DARK_GREEN = Color.rgb(50, 128, 50);
 	public static final int COLOR_DARK_RED = Color.rgb(255, 50, 50);

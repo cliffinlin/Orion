@@ -616,12 +616,12 @@ public class TrendAnalyzer {
 	public void setupThumbnail(Stock stock) {
 		try {
 			setup(stock);
-			setupTrendThumbnail(Stock.FLAG_SHORT);
-			setupTrendThumbnail(Stock.FLAG_MEDIUM);
-			setupTrendThumbnail(Stock.FLAG_LONG);
-			setupRadarThumbnail(Stock.FLAG_SHORT);
-			setupRadarThumbnail(Stock.FLAG_MEDIUM);
-			setupRadarThumbnail(Stock.FLAG_LONG);
+			setupTrendThumbnail(StockTrend.TERM_SHORT);
+			setupTrendThumbnail(StockTrend.TERM_MEDIUM);
+			setupTrendThumbnail(StockTrend.TERM_LONG);
+			setupRadarThumbnail(StockTrend.TERM_SHORT);
+			setupRadarThumbnail(StockTrend.TERM_MEDIUM);
+			setupRadarThumbnail(StockTrend.TERM_LONG);
 			setupPeriodThumbnail();
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -691,7 +691,7 @@ public class TrendAnalyzer {
 		mStock.setPeriodThumbnail(period, Utility.thumbnailToBytes(new CurveThumbnail(THUMBNAIL_SIZE, Color.TRANSPARENT, mLineConfigList, null)));
 	}
 
-	public void setupTrendThumbnail(int flag) {
+	public void setupTrendThumbnail(int term) {
 		mLineConfigList.clear();
 
 		if (mPeriods == 0) {
@@ -710,7 +710,7 @@ public class TrendAnalyzer {
 				float endX = startX + lineWidth;
 				float centerY = THUMBNAIL_HEIGHT / 2f;
 				float centerX = (startX + endX) / 2f;
-				int targetLevel = mStock.getTargetLevel(period, flag);
+				int targetLevel = mStock.getTargetLevel(period, term);
 				StockTrend targetTrend = mStock.getStockTrend(period, targetLevel);
 				drawSingleBar(startX, endX, centerX, centerY, getAxisColor(targetLevel), targetTrend,
 						getTargetBarColor(targetTrend.getNextNet()), THUMBNAIL_TARGET_BAR_WIDTH);
@@ -720,7 +720,7 @@ public class TrendAnalyzer {
 
 		mStock.setTrendThumbnail(Utility.thumbnailToBytes(
 				new CurveThumbnail(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT,
-						Color.TRANSPARENT, mLineConfigList, null)), flag);
+						Color.TRANSPARENT, mLineConfigList, null)), term);
 	}
 
 	private void drawSingleBar(float startX, float endX, float centerX, float centerY, int axisColor,
@@ -760,43 +760,81 @@ public class TrendAnalyzer {
 		}
 	}
 
-	public void setupRadarThumbnail(int flag) {
+	public void setupRadarThumbnail(int term) {
 		mLineConfigList.clear();
 		mScatterConfigList.clear();
 		mCircleConfigList.clear();
 		mSectorConfigList.clear();
 
-		int color = Color.BLACK;
-		float strokeWidth = THUMBNAIL_STROKE_WIDTH;
-		if (flag == Stock.FLAG_SHORT && mStock.hasFlag(Stock.FLAG_SHORT)) {
-			color = Color.RED;
-			strokeWidth = THUMBNAIL_STROKE_WIDTH * 2;
-		} else if (flag == Stock.FLAG_MEDIUM && mStock.hasFlag(Stock.FLAG_MEDIUM)) {
-			color = Color.RED;
-			strokeWidth = THUMBNAIL_STROKE_WIDTH * 2;
-		} else if (flag == Stock.FLAG_LONG && mStock.hasFlag(Stock.FLAG_LONG)) {
-			color = Color.RED;
-			strokeWidth = THUMBNAIL_STROKE_WIDTH * 2;
-		}
+		// 只有 TargetTerm 的雷达缩略图使用彩色：十字线与大小圆为红色，扫描扇形按角度分色；
+		// 其余波段整体使用灰黑色。
+		int targetTerm = mStock.getTargetTerm();
+		boolean activeTerm = term == targetTerm && term != StockTrend.TERM_NONE;
+		int color = activeTerm ? Color.RED : Color.DKGRAY;
+		float strokeWidth = activeTerm ? THUMBNAIL_STROKE_WIDTH * 2 : THUMBNAIL_STROKE_WIDTH;
 
-		setupBaseLines(color, strokeWidth);
+		setupBaseLines(color, strokeWidth, activeTerm);
 
 		Radar radar;
-		double signal = 0;
+		int signalCount = 0;
+		double xSum = 0;
+		double ySum = 0;
 		for (String period : Period.PERIODS_R) {
 			if (Setting.getPeriod(period)) {
+				// 短/中/长各档按本档目标点求质心，保证三档射线角度各自独立
+				int targetLevel = mStock.getTargetLevel(period, term);
 				for (int level = StockTrend.LEVEL_DRAW; level < StockTrend.LEVELS.length; level++) {
 					radar = mStock.getRadar(period, level);
 					if (radar != null) {
-						setupRadarPoint(radar, period, level, flag);
-						signal += radar.signal;
+						setupRadarPoint(radar, period, level, term, activeTerm);
+						// 按本档 targetLevel 对应的相位点缩略图坐标累加，用于求质心
+						if (level == targetLevel) {
+							float[] xy = computeRadarPointXY(radar);
+							xSum += xy[0];
+							ySum += xy[1];
+							signalCount++;
+						}
 					}
 				}
 			}
 		}
-		signal = Utility.Round2(signal);
-		mStock.setSignal(signal);
 
+		float centerX = (float) THUMBNAIL_SIZE / 2f;
+		float centerY = (float) THUMBNAIL_SIZE / 2f;
+		double centroidX = 0;
+		double centroidY = 0;
+		boolean hasCentroid = signalCount > 0;
+		if (hasCentroid) {
+			centroidX = xSum / signalCount;
+			centroidY = ySum / signalCount;
+		}
+
+		// Target 股票：从雷达中心过质心画一条射线，颜色、粗细均与坐标轴一致；
+		// 并填充从底部(270°)逆时针到射线之间的扇形，表示已扫过的区域，终点必须止于射线。
+		// 只有 TargetTerm 的扫描区域按角度使用红绿配色，其余波段用灰黑色。
+		if (mStock.hasFlag(Stock.FLAG_TARGET) && hasCentroid) {
+			addCentroidRay(centerX, centerY, (float) centroidX, (float) centroidY, color, strokeWidth);
+			addSweepFill(centerX, centerY, (float) centroidX, (float) centroidY, color, activeTerm);
+		}
+
+		// 非 Target 股票 signal 恒为 0；Target 股票只按 TargetTerm 计算：反算质心相对缩略图中心的角度
+		// （度，[0,360)，0° 沿 +x），其他档调用不再覆盖。
+		if (!mStock.hasFlag(Stock.FLAG_TARGET)) {
+			mStock.setSignal(0);
+		} else if (targetTerm != StockTrend.TERM_NONE && term == targetTerm) {
+			double signal = 0;
+			if (hasCentroid) {
+				double angleRad = Math.atan2(centroidY - centerY, centroidX - centerX);
+				double angleDeg = Math.toDegrees(angleRad);
+				if (angleDeg < 0) {
+					angleDeg += 360;
+				}
+				signal = Utility.Round2(angleDeg);
+			}
+			mStock.setSignal(signal);
+		}
+
+		// StockRadar 历史记录不受档位限制，每次 thumbnail 调用都写入
 		for (String period : Period.PERIODS) {
 			if (Setting.getPeriod(period)) {
 				mStockDataList = mStock.getStockDataList(period, StockTrend.LEVEL_NONE);
@@ -811,7 +849,7 @@ public class TrendAnalyzer {
 				stockRadar.setPeriod(period);
 				stockRadar.setDate(stockData.getDate());
 				stockRadar.setTime(stockData.getTime());
-				stockRadar.setSignal(signal);
+				stockRadar.setSignal(mStock.getSignal());
 				if (!mStockDatabaseManager.isStockRadarExist(stockRadar)) {
 					mStockDatabaseManager.insertStockRadar(stockRadar);
 				} else {
@@ -835,7 +873,7 @@ public class TrendAnalyzer {
 		);
 
 		byte[] thumbnailBytes = Utility.thumbnailToBytes(thumbnail);
-		mStock.setRadarThumbnail(thumbnailBytes, flag);
+		mStock.setRadarThumbnail(thumbnailBytes, term);
 	}
 
 	public void setupRadarThumbnail(String period) {
@@ -847,7 +885,8 @@ public class TrendAnalyzer {
 		int color = Color.BLACK;
 		float strokeWidth = THUMBNAIL_STROKE_WIDTH;
 
-		setupBaseLines(color, strokeWidth);
+		// 周期雷达图不属于短/中/长波段，沿用原有的象限配色
+		setupBaseLines(color, strokeWidth, true);
 
 		Radar radar;
 		if (Setting.getPeriod(period)) {
@@ -875,7 +914,7 @@ public class TrendAnalyzer {
 		mStock.setPeriodThumbnail(period, Utility.thumbnailToBytes(thumbnail));
 	}
 
-	private void setupBaseLines(int color, float strokeWidth) {
+	private void setupBaseLines(int color, float strokeWidth, boolean activeTerm) {
 		float centerX = (float) THUMBNAIL_SIZE / 2f;
 		float centerY = (float) THUMBNAIL_SIZE / 2f;
 		float radiusSmall = THUMBNAIL_SIZE / 4.5f;  // 小圆半径
@@ -885,6 +924,13 @@ public class TrendAnalyzer {
 		int colorQuadrant2 = Color.GREEN;
 		int colorQuadrant3 = Color.LTGRAY;
 		int colorQuadrant4 = Color.MAGENTA;
+		if (!activeTerm) {
+			// 非 TargetTerm：象限扇形也统一为灰黑色
+			colorQuadrant1 = Color.DKGRAY;
+			colorQuadrant2 = Color.GRAY;
+			colorQuadrant3 = Color.LTGRAY;
+			colorQuadrant4 = Color.DKGRAY;
+		}
 
 		if (mStock.hasFlag(Stock.FLAG_TARGET)) {
 			float sweepAngle1 = 0f;
@@ -895,7 +941,7 @@ public class TrendAnalyzer {
 			float angle = ratio * 360f / 2f % 90;
 
 			if (ratio > 2f) {
-				colorQuadrant4 = Color.CYAN;
+				colorQuadrant4 = activeTerm ? Color.CYAN : Color.DKGRAY;
 				sweepAngle4 = 90f;
 				sweepAngle1 = 90f;
 				sweepAngle2 = 90f;
@@ -954,21 +1000,30 @@ public class TrendAnalyzer {
 				radiusLarge, strokeWidth));
 	}
 
+	/**
+	 * 计算雷达点在缩略图上的坐标 (x, y)：以缩略图中心为原点，半径由振幅决定，方向由相位决定。
+	 */
+	private float[] computeRadarPointXY(Radar radar) {
+		float centerX = (float) THUMBNAIL_SIZE / 2f;
+		float centerY = (float) THUMBNAIL_SIZE / 2f;
+		float radius = (float) (THUMBNAIL_SIZE / 2.5f * Math.abs(radar.amplitude));
+		double angle = radar.phase;
+		float x = centerX + (float) (radius * Math.cos(angle));
+		float y = centerY + (float) (radius * Math.sin(angle));
+		return new float[]{x, y};
+	}
+
 	private void setupRadarPoint(Radar radar, String period, int level) {
 		if (radar == null) {
 			return;
 		}
 
-		float centerX = (float) THUMBNAIL_SIZE / 2f;
-		float centerY = (float) THUMBNAIL_SIZE / 2f;
+		float[] xy = computeRadarPointXY(radar);
+		float x = xy[0];
+		float y = xy[1];
 		float radius;
 		float lineRadius;
 		float strokeWidth;
-
-		radius = (float) (THUMBNAIL_SIZE / 2.5f * Math.abs(radar.amplitude));
-		double angle = radar.phase;
-		float x = centerX + (float) (radius * Math.cos(angle));
-		float y = centerY + (float) (radius * Math.sin(angle));
 
         int color = StockTrend.COLORS[level];
 		radius = THUMBNAIL_SCATTER_SIZE_TARGET;
@@ -1014,21 +1069,17 @@ public class TrendAnalyzer {
 		}
 	}
 
-	private void setupRadarPoint(Radar radar, String period, int level, int flag) {
+	private void setupRadarPoint(Radar radar, String period, int level, int term, boolean activeTerm) {
 		if (radar == null) {
 			return;
 		}
 
-		float centerX = (float) THUMBNAIL_SIZE / 2f;
-		float centerY = (float) THUMBNAIL_SIZE / 2f;
+		float[] xy = computeRadarPointXY(radar);
+		float x = xy[0];
+		float y = xy[1];
 		float radius;
 		float lineRadius;
 		float strokeWidth;
-
-		radius = (float) (THUMBNAIL_SIZE / 2.5f * Math.abs(radar.amplitude));
-		double angle = radar.phase;
-		float x = centerX + (float) (radius * Math.cos(angle));
-		float y = centerY + (float) (radius * Math.sin(angle));
 
 		int color = THUMBNAIL_RADA_COLOR_TARGET;
 		if (TextUtils.equals(period, Period.DAY)) {
@@ -1037,6 +1088,9 @@ public class TrendAnalyzer {
 			color = THUMBNAIL_RADA_COLOR_WEEK;
 		} else if (TextUtils.equals(period, Period.MONTH)) {
 			color = THUMBNAIL_RADA_COLOR_MONTH;
+		}
+		if (!activeTerm) {
+			color = Color.DKGRAY;
 		}
 
 		radius = THUMBNAIL_SCATTER_SIZE_TARGET;
@@ -1048,7 +1102,7 @@ public class TrendAnalyzer {
 			shape = CurveThumbnail.ScatterConfig.SHAPE_SQUARE;
 		}
 
-		if (level == mStock.getTargetLevel(period, flag)) {
+		if (level == mStock.getTargetLevel(period, term)) {
 			mScatterConfigList.add(new CurveThumbnail.ScatterConfig(
 					x, y, color, radius, shape
 			));
@@ -1064,6 +1118,109 @@ public class TrendAnalyzer {
 				Arrays.asList(startY, startY + deltaY),
 				color, strokeWidth
 		));
+	}
+
+	/**
+	 * 从雷达中心出发、过质心点画一条射线，终点落在最外圈圆环上。
+	 */
+	private void addCentroidRay(float centerX, float centerY, float throughX, float throughY,
+	                            int color, float strokeWidth) {
+		float dx = throughX - centerX;
+		float dy = throughY - centerY;
+		if (dx == 0f && dy == 0f) {
+			return;
+		}
+		float radiusLarge = (float) (THUMBNAIL_SIZE / 2.5f);
+		double len = Math.sqrt(dx * dx + dy * dy);
+		float endX = centerX + (float) (dx / len * radiusLarge);
+		float endY = centerY + (float) (dy / len * radiusLarge);
+		mLineConfigList.add(createLineConfig(
+				Arrays.asList(centerX, endX),
+				Arrays.asList(centerY, endY),
+				color, strokeWidth
+		));
+	}
+
+	/**
+	 * 从底部(数学 270°，即三四象限之间)逆时针到质心射线之间的扫描扇形填充（大圆半径），
+	 * 表示信号已扫过的区域。按象限分色：一/四象限红色透明、二/三象限绿色透明；
+	 * 射线进入买区([255°,270°])的那一段加深绿，进入卖区([75°,90°])的那一段加深红。
+	 * 当前角度落在第二/第三象限（[90°,270°)，买入方向）时，卖区不画深红而用绿透明补齐，扫过的所有段统一绿透明；
+	 * 角度落在第四象限（[270°,360°)）时，从 270° 重新扫出红色透明扇形；
+	 * 角度落在第一象限（[0°,90°)）时，保持一/四象限红透明并画出卖区深红。
+	 * 注意：这是大圆扫描扇形，与 setupBaseLines 中按持仓比例绘制的小圆扇形无关。
+	 * activeTerm 为 false（该波段的缩略图不是当前 Target 波段）时整段使用灰色透明填充。
+	 */
+	private void addSweepFill(float centerX, float centerY, float throughX, float throughY, int color,
+	                          boolean activeTerm) {
+		float dx = throughX - centerX;
+		float dy = throughY - centerY;
+		if (dx == 0f && dy == 0f) {
+			return;
+		}
+		// 质心射线的数学角度（0°右，90°上，180°左，270°下，逆时针为正），
+		// 必须与 signal 的计算口径一致（atan2(dy, dx)），否则经 SectorConfig 内部取负后会二次翻转，
+		// 导致扇形终点成为射线的镜像而超出射线。
+		double rayMath = Math.toDegrees(Math.atan2(dy, dx));
+		if (rayMath < 0) {
+			rayMath += 360;
+		}
+		// 从底部 270° 逆时针（数学角递增）到射线的扫过角度
+		double sweep = (rayMath - 270 + 360) % 360;
+		if (sweep <= 0) {
+			return;
+		}
+		float radiusLarge = (float) (THUMBNAIL_SIZE / 2.5f);
+		// 扫描区间展开为数学角 [270°, 270°+sweep]（可超过 360°），按象限/买卖区切段分别着色。
+		double endMath = 270d + sweep;
+
+		int redTransparent = (color & 0x00FFFFFF) | (90 << 24);        // 现有红透明（坐标轴色 + alpha90）
+		int greenTransparent = (Color.GREEN & 0x00FFFFFF) | (90 << 24); // 绿透明，同透明度
+		int deepRed = Config.COLOR_DARK_RED;       // 卖区深红
+		int deepGreen = Config.COLOR_DARK_GREEN;   // 买区深绿
+
+		// 非当前 Target 波段：不区分象限/买卖区，整段灰色透明，避免已切换走的波段仍显示红绿扫描区。
+		if (!activeTerm) {
+			int grayTransparent = (Color.DKGRAY & 0x00FFFFFF) | (90 << 24);
+			addSweepSegment(centerX, centerY, radiusLarge, 270d, Math.min(endMath, 360d), grayTransparent);
+			addSweepSegment(centerX, centerY, radiusLarge, 360d, Math.min(endMath, 450d), grayTransparent);
+			addSweepSegment(centerX, centerY, radiusLarge, 450d, Math.min(endMath, 540d), grayTransparent);
+			addSweepSegment(centerX, centerY, radiusLarge, 540d, Math.min(endMath, 630d), grayTransparent);
+			return;
+		}
+
+		// 当前角度在第二/第三象限（买入方向）时，整体扫过区域用绿透明，卖区段也用绿透明补齐（不留空白）；
+		// 角度在第四象限时保持默认象限配色，即从 270° 重新扫出红色透明扇形。
+		boolean buySide = rayMath >= 90d && rayMath < 270d;
+		int quadrant14Color = buySide ? greenTransparent : redTransparent;
+
+		// 第四象限 270°~360°
+		addSweepSegment(centerX, centerY, radiusLarge, 270d, Math.min(endMath, 360d), quadrant14Color);
+		// 第一象限 0°~90°：默认 quadrant14Color，其中卖区 75°~90° 单独着色：
+		// 买入方向用绿透明补齐（与整体一致、不留空白），否则加深红。
+		addSweepSegment(centerX, centerY, radiusLarge, 360d, Math.min(endMath, 435d), quadrant14Color);
+		addSweepSegment(centerX, centerY, radiusLarge, 435d, Math.min(endMath, 450d),
+				buySide ? greenTransparent : deepRed);
+		// 第二象限 90°~180°：绿透明
+		addSweepSegment(centerX, centerY, radiusLarge, 450d, Math.min(endMath, 540d), greenTransparent);
+		// 第三象限 180°~270°：绿透明，其中买区 255°~270° 单独加深绿
+		addSweepSegment(centerX, centerY, radiusLarge, 540d, Math.min(endMath, 615d), greenTransparent);
+		addSweepSegment(centerX, centerY, radiusLarge, 615d, Math.min(endMath, 630d), deepGreen);
+	}
+
+	/**
+	 * 画扫描扇形的一段：数学角 [startMath, endMath]（逆时针递增，单位为度，可超过 360°）。
+	 */
+	private void addSweepSegment(float centerX, float centerY, float radius,
+	                             double startMath, double endMath, int fillColor) {
+		if (endMath <= startMath) {
+			return;
+		}
+		// 数学角递增=逆时针；SectorConfig 的 sweepAngleMath 正数表示顺时针，故取负值。
+		float startAngleMath = (float) (startMath % 360d);
+		float sweepAngleMath = (float) -(endMath - startMath);
+		mSectorConfigList.add(new CurveThumbnail.SectorConfig(
+				centerX, centerY, radius, startAngleMath, sweepAngleMath, fillColor, true));
 	}
 
 	private CurveThumbnail.LineConfig createLineConfig(List<Float> xValues, List<Float> yValues,

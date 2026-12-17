@@ -278,6 +278,10 @@ public class StorageActivity extends DatabaseActivity {
 								stock.setName(parser.nextText());
 							} else if (TextUtils.equals(tagName, DatabaseContract.COLUMN_FLAG)) {
 								stock.setFlag(Integer.parseInt(parser.nextText()));
+							} else if (TextUtils.equals(tagName, DatabaseContract.COLUMN_TARGET_TERM)) {
+								stock.setTargetTerm(Integer.parseInt(parser.nextText()));
+							} else if (TextUtils.equals(tagName, DatabaseContract.COLUMN_VIEW_TERM)) {
+								stock.setViewTerm(Integer.parseInt(parser.nextText()));
 							}
 						} else if (parseType == XML_PARSE_TYPE_STOCK_TRADE) {
 							if (TextUtils.equals(tagName, DatabaseContract.COLUMN_SHORT_LEVEL)) {
@@ -434,6 +438,10 @@ public class StorageActivity extends DatabaseActivity {
 						stock.getName());
 				xmlSerialize(xmlSerializer, DatabaseContract.COLUMN_FLAG,
 						String.valueOf(stock.getFlag()));
+				xmlSerialize(xmlSerializer, DatabaseContract.COLUMN_TARGET_TERM,
+						String.valueOf(stock.getTargetTerm()));
+				xmlSerialize(xmlSerializer, DatabaseContract.COLUMN_VIEW_TERM,
+						String.valueOf(stock.getViewTerm()));
 				xmlSerialize(xmlSerializer, DatabaseContract.COLUMN_HOLD,
 						String.valueOf(stock.getHold()));
 				count++;

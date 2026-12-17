@@ -21,6 +21,8 @@ public class Constant {
 	public static final String NOTIFICATION = "notification";
 
 	public static final String EXTRA_SHOW_STOCK_DEAL = "show_stock_deal";
+	// 通知跳转图表列表时，直接切换到该股票的 TargetTerm 查看
+	public static final String EXTRA_OPEN_TARGET_TERM = "open_target_term";
 	public static final String EXTRA_STOCK_ID = "stock_id";
 	public static final String EXTRA_STOCK_SE = "stock_se";
 	public static final String EXTRA_STOCK_CODE = "stock_code";

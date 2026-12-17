@@ -180,6 +180,16 @@
     <string name="schedule">Schedule</string>
     <string name="search">Search</string>
     <string name="segment">Segment</string>
+    <string name="select_target_term">Select target term</string>
+    <string-array name="target_term_entries">
+        <item>@string/none</item>
+        <item>@string/short_term</item>
+        <item>@string/medium_term</item>
+        <item>@string/long_term</item>
+    </string-array>
+    <string name="short_term_level">Short Level</string>
+    <string name="medium_term_level">Medium Level</string>
+    <string name="long_term_level">Long Level</string>
     <string name="sell_price">Sell price</string>
     <string name="sell">Sell</string>
     <string name="service_running">Service running</string>

@@ -18,4 +18,10 @@
     <color name="colorGrayLight">#eeeeee</color>
     <color name="colorBlue">#6f99ff</color>
     <color name="colorYellow">#FFD54F</color>
+    <color name="colorFieldBackground">#F5F6F8</color>
+    <color name="colorFieldBorder">#E1E3E6</color>
+    <color name="colorTextPrimary">#1F1F1F</color>
+    <color name="colorDividerLight">#EFEFEF</color>
+    <color name="colorItemSelected">#FCEAE9</color>
+    <color name="colorItemPressed">#F0F1F3</color>
 </resources>

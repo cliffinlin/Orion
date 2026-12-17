@@ -12,7 +12,7 @@ public class DatabaseContract {
 
 	public static final long INVALID_ID = 0;
 
-	public static final int DATABASE_VERSION = 2;
+	public static final int DATABASE_VERSION = 5;
 	public static final String DATABASE_NAME = "orion";
 	public static final String DATABASE_EXT = ".db";
 	public static final String DATABASE_FILE_NAME = DATABASE_NAME + DATABASE_EXT;
@@ -24,6 +24,10 @@ public class DatabaseContract {
 	public static final String COLUMN_PINYIN = "pinyin";
 	public static final String COLUMN_CLASSES = "classes";
 	public static final String COLUMN_FLAG = "flag";
+	// 目标位波段（短/中/长）：用于操作、仓位通知与雷达缩略图着色
+	public static final String COLUMN_TARGET_TERM = "target_term";
+	// 当前查看的趋势图波段（短/中/长），仅记录用户想看的档位
+	public static final String COLUMN_VIEW_TERM = "view_term";
 	public static final String COLUMN_PRICE = "price";
 	public static final String COLUMN_CHANGE = "change";
 	public static final String COLUMN_TURN = "turn";
@@ -323,7 +327,7 @@ public class DatabaseContract {
 				COLUMN_MIN120_THUMBNAIL, COLUMN_MIN90_THUMBNAIL,
 				COLUMN_MIN60_THUMBNAIL, COLUMN_MIN30_THUMBNAIL, COLUMN_MIN15_THUMBNAIL, COLUMN_MIN5_THUMBNAIL,
 				COLUMN_SHORT_LEVEL, COLUMN_MEDIUM_LEVEL, COLUMN_LONG_LEVEL, COLUMN_TREND, COLUMN_SIGNAL, COLUMN_TEE, COLUMN_HEDGEABLE,
-				COLUMN_FLAG,
+				COLUMN_FLAG, COLUMN_TARGET_TERM, COLUMN_VIEW_TERM,
 				COLUMN_ROI, COLUMN_IR, COLUMN_IRR, COLUMN_ROE, COLUMN_PE, COLUMN_PB,
 				COLUMN_LOCKED, COLUMN_QUOTA, COLUMN_TRADING, COLUMN_HOLD, COLUMN_PROFIT, COLUMN_BONUS, COLUMN_BONUS_IN_YEAR, COLUMN_VALUATION, COLUMN_COST,
 				COLUMN_SHARE, COLUMN_MARKET_VALUE,
@@ -380,6 +384,8 @@ public class DatabaseContract {
 				+ COLUMN_TEE + DOUBLE_TYPE + COMMA_SEP
 				+ COLUMN_HEDGEABLE + INTEGER_TYPE + COMMA_SEP
 				+ COLUMN_FLAG + INTEGER_TYPE + COMMA_SEP
+				+ COLUMN_TARGET_TERM + INTEGER_TYPE + COMMA_SEP
+				+ COLUMN_VIEW_TERM + INTEGER_TYPE + COMMA_SEP
 				+ COLUMN_ROI + DOUBLE_TYPE + COMMA_SEP
 				+ COLUMN_IR + DOUBLE_TYPE + COMMA_SEP
 				+ COLUMN_IRR + DOUBLE_TYPE + COMMA_SEP

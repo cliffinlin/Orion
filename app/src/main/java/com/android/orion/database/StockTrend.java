@@ -20,6 +20,11 @@ public class StockTrend extends DatabaseTable {
 	public static final String LABEL_SUPERLINE = "SuperLine";
 	public static final String LABEL_TREND_LINE = "TrendLine";
 
+	public static final int TERM_NONE = 0;
+	public static final int TERM_SHORT = 1;
+	public static final int TERM_MEDIUM = 2;
+	public static final int TERM_LONG = 3;
+
 	public static final int LEVEL_NONE = 0;//DATA
 	public static final int LEVEL_DRAW = 1;
 	public static final int LEVEL_STROKE = 2;

@@ -61,6 +61,8 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			this::toggleFirstSwitch
 	);
 	boolean mShowStockDeal = false;
+	// 当前查看波段（来自 Stock 的 ViewTerm；TERM_NONE 时由图表回退到 TargetTerm）
+	int mViewTerm = StockTrend.TERM_NONE;
 	int mStockListIndex = 0;
 	Menu mMenu = null;
 	String mSortOrder = null;
@@ -125,6 +127,20 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		mSortOrder = intent.getStringExtra(Constant.EXTRA_STOCK_LIST_SORT_ORDER);
 		mShowStockDeal = intent.getBooleanExtra(Constant.EXTRA_SHOW_STOCK_DEAL, false);
+
+		// 通知只针对 TargetTerm：进入图表列表时直接切换到 TargetTerm 查看，
+		// 并同步写入 ViewTerm，使后续进入也停留在同一波段。
+		boolean openTargetTerm = intent.getBooleanExtra(Constant.EXTRA_OPEN_TARGET_TERM, false);
+		if (openTargetTerm && mStock.getTargetTerm() != StockTrend.TERM_NONE) {
+			int targetTerm = mStock.getTargetTerm();
+			if (mStock.getViewTerm() != targetTerm) {
+				mStock.setViewTerm(targetTerm);
+				mStockDatabaseManager.updateStockViewTerm(mStock);
+			}
+			mViewTerm = targetTerm;
+		} else {
+			mViewTerm = mStock.getViewTerm();
+		}
 	}
 
 	@Override
@@ -314,7 +330,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		// 图表对象按 PERIODS 顺序只构建一次；重复构建会让 loader id 与列表项错位。
 		if (mStockDataChartList.isEmpty()) {
 			for (int i = 0; i < Period.PERIODS.length; i++) {
-				mStockDataChartList.add(new StockDataChart(mStock, Period.PERIODS[i]));
+				mStockDataChartList.add(new StockDataChart(mStock, Period.PERIODS[i], mViewTerm));
 				mStockDataChartItemMainList.add(new StockDataChartItemMain(
 						mStockDataChartList.get(i), i));
 				mStockDataChartItemSubList.add(new StockDataChartItemSub(
@@ -578,6 +594,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		mCombinedChartMap.clear();
 		for (int i = 0; i < Period.PERIODS.length; i++) {
 			if (Setting.getPeriod(Period.PERIODS[i])) {
+				mStockDataChartItemMainList.get(i).mStockDataChart.setViewTerm(mViewTerm);
 				mStockDataChartItemMainList.get(i).mStockDataChart.setupStockTrendMap(mStock, Period.PERIODS[i], mStock.getStockTrendMap());
 				mStockDataChartItemList.add(mStockDataChartItemMainList.get(i));
 				mStockDataChartItemList.add(mStockDataChartItemSubList.get(i));
@@ -603,6 +620,8 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		mStock = mStockList.get(mStockListIndex);
 		// 切换股票后数据完全不同，丢弃旧股票的缩放/平移位置
 		mChartViewPortMap.clear();
+		// 重新解析查看波段：取当前股票的 ViewTerm（TERM_NONE 时由图表回退到 TargetTerm）
+		mViewTerm = mStock.getViewTerm();
 
 		updateStockDataChartItemList();
 		restartLoader();

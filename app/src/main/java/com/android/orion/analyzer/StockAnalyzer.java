@@ -31,6 +31,7 @@ public class StockAnalyzer {
 	Context mContext = MainApplication.getContext();
 	StockDatabaseManager mStockDatabaseManager = StockDatabaseManager.getInstance();
 	FinancialAnalyzer mFinancialAnalyzer = FinancialAnalyzer.getInstance();
+	PositionAnalyzer mPositionAnalyzer = PositionAnalyzer.getInstance();
 	TradeAnalyzer mTradeAnalyzer = TradeAnalyzer.getInstance();
 	TrendAnalyzer mTrendAnalyzer = TrendAnalyzer.getInstance();
 	Logger Log = Logger.getLogger();
@@ -87,6 +88,7 @@ public class StockAnalyzer {
 			}
 			mTrendAnalyzer.setupThumbnail(mStock);
 			mTradeAnalyzer.analyzeProfit(mStock);
+			mPositionAnalyzer.analyze(mStock);
 			mFinancialAnalyzer.analyzeFinancial(mStock);
 			mFinancialAnalyzer.setupFinancial(mStock);
 			mFinancialAnalyzer.setupStockBonus(mStock);

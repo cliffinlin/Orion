@@ -1,7 +1,10 @@
 package com.android.orion.activity;
 
+import androidx.core.content.ContextCompat;
+
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -10,13 +13,14 @@ import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.View;
 import android.view.View.OnClickListener;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,11 +46,10 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	double mDividendA = 0.0;
 	double mDividendB = 0.0;
 	double mDividendC = 0.0;
-	CheckBox mCheckBoxTarget;
-	RadioButton mRadioShort;
-	RadioButton mRadioMedium;
-	RadioButton mRadioLong;
-	RadioGroup mRadioGroupTerm;
+	Spinner mSpinnerTargetTerm;
+	TextView mTabEditShort;
+	TextView mTabEditMedium;
+	TextView mTabEditLong;
 	EditText mEditTextStockName;
 	EditText mEditTextStockCode;
 	EditText mEditTextStockLocked;
@@ -125,6 +128,12 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	// 用于临时存储配额的变量
 	private boolean mIsQuotaEditable = false;
 
+	// 当前正在编辑 level 的波段（由短/中/长单选钮决定），与 Target 波段相互独立
+	private int mEditingTerm = StockTrend.TERM_NONE;
+
+	// 是否正在以编程方式设置 Target 下拉框（避免 updateView 时误触发选择监听）
+	private boolean mIsSettingTargetTerm = false;
+
 	// TextWatcher引用
 	private TextWatcher mLockedTextWatcher;
 	private TextWatcher mQuotaTextWatcher;
@@ -143,11 +152,10 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	void initView() {
-		mCheckBoxTarget = findViewById(R.id.checkbox_target);
-		mRadioShort = findViewById(R.id.radio_short);
-		mRadioMedium = findViewById(R.id.radio_medium);
-		mRadioLong = findViewById(R.id.radio_long);
-		mRadioGroupTerm = findViewById(R.id.radiogroup_term);
+		mSpinnerTargetTerm = findViewById(R.id.spinner_target_term);
+		mTabEditShort = findViewById(R.id.tab_edit_short);
+		mTabEditMedium = findViewById(R.id.tab_edit_medium);
+		mTabEditLong = findViewById(R.id.tab_edit_long);
 		mEditTextStockName = findViewById(R.id.edittext_stock_name);
 		mEditTextStockCode = findViewById(R.id.edittext_stock_code);
 		mEditTextStockLocked = findViewById(R.id.edittext_stock_locked);
@@ -224,7 +232,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mTextViewDisplayStockName = findViewById(R.id.textview_display_stock_name);
 		mTextViewDisplayStockCode = findViewById(R.id.textview_display_stock_code);
 
-		mCheckBoxTarget.setOnClickListener(this);
 		mEditTextStockName.setOnClickListener(this);
 		mEditTextStockCode.setOnClickListener(this);
 		mEditTextStockLocked.setOnClickListener(this);
@@ -242,46 +249,58 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mButtonOk.setOnClickListener(this);
 		mButtonCancel.setOnClickListener(this);
 
-		// 取消勾选 Target 时，清空三个波段单选框 + 三套 Level 清零
-		mCheckBoxTarget.setOnCheckedChangeListener((buttonView, isChecked) -> {
-			updateQuotaEditState(isChecked);
+		// Target 四态下拉：无 / 短线 / 中线 / 长线（None 在最上面，缺省选中），直接决定该股票的 Target 波段。
+		// 自定义选中项与下拉项布局：下拉项带分割线，当前选中项红色加粗高亮。
+		// 注意：两个布局的 TextView 必须共用同一 id（text_spinner_target），
+		// 且构造时传入 textViewResourceId，否则 ArrayAdapter 在展开下拉时抛异常闪退。
+		ArrayAdapter<CharSequence> targetTermAdapter = new ArrayAdapter<CharSequence>(this,
+				R.layout.spinner_item_target, R.id.text_spinner_target,
+				getResources().getTextArray(R.array.target_term_entries)) {
+			@Override
+			public View getDropDownView(int position, View convertView, ViewGroup parent) {
+				View view = super.getDropDownView(position, convertView, parent);
+				TextView text = view.findViewById(R.id.text_spinner_target);
+				boolean selected = (position == mSpinnerTargetTerm.getSelectedItemPosition());
+				if (text != null) {
+					text.setTextColor(ContextCompat.getColor(getContext(),
+							selected ? R.color.redColor : R.color.colorTextPrimary));
+					text.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+				}
+				return view;
+			}
+		};
+		targetTermAdapter.setDropDownViewResource(R.layout.spinner_dropdown_item_target);
+		mSpinnerTargetTerm.setAdapter(targetTermAdapter);
+		mSpinnerTargetTerm.setPrompt(getString(R.string.select_target_term));
+		mSpinnerTargetTerm.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+			@Override
+			public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+				if (mIsSettingTargetTerm) {
+					return;
+				}
+				// updateView 回填选中项可能异步回调，此时当前 Target 波段已与所选位置一致，跳过避免清空 level
+				if (positionFromTerm(mStock.getTargetTerm()) == position) {
+					return;
+				}
+				applyTargetTermFromSpinner(position);
+			}
 
-			if (!isChecked) {
-				// 1) 三套 Level 全部清零（使用三参数重载，无副作用）
-				clearAllTargetLevels();
-
-				// 2) 清除短/中/长期单选框
-				//    clearCheck() 会回调 RadioGroup 监听器，移除 FLAG_SHORT/MEDIUM/LONG
-				mRadioGroupTerm.clearCheck();
-
-				// 3) 兜底：确保三个波段 flag 全部移除（防止监听器未回调等版本差异）
-				mStock.removeFlag(Stock.FLAG_SHORT);
-				mStock.removeFlag(Stock.FLAG_MEDIUM);
-				mStock.removeFlag(Stock.FLAG_LONG);
-
-				// 4) 刷新 picker / net 文本 / 准星图标
-				refreshLevelViews();
+			@Override
+			public void onNothingSelected(AdapterView<?> parent) {
 			}
 		});
 
-		mRadioGroupTerm.setOnCheckedChangeListener((group, checkedId) -> {
-			if (checkedId == R.id.radio_short) {
-				mStock.removeFlag(Stock.FLAG_MEDIUM);
-				mStock.removeFlag(Stock.FLAG_LONG);
-				mStock.addFlag(Stock.FLAG_SHORT);
-			} else if (checkedId == R.id.radio_medium) {
-				mStock.removeFlag(Stock.FLAG_SHORT);
-				mStock.removeFlag(Stock.FLAG_LONG);
-				mStock.addFlag(Stock.FLAG_MEDIUM);
-			} else if (checkedId == R.id.radio_long) {
-				mStock.removeFlag(Stock.FLAG_SHORT);
-				mStock.removeFlag(Stock.FLAG_MEDIUM);
-				mStock.addFlag(Stock.FLAG_LONG);
-			} else {
-				mStock.removeFlag(Stock.FLAG_SHORT);
-				mStock.removeFlag(Stock.FLAG_MEDIUM);
-				mStock.removeFlag(Stock.FLAG_LONG);
-			}
+		// 标签页仅切换"当前编辑哪一档 level"，不改变 Target 波段
+		mTabEditShort.setOnClickListener(v -> {
+			selectEditingTerm(StockTrend.TERM_SHORT);
+			refreshLevelViews();
+		});
+		mTabEditMedium.setOnClickListener(v -> {
+			selectEditingTerm(StockTrend.TERM_MEDIUM);
+			refreshLevelViews();
+		});
+		mTabEditLong.setOnClickListener(v -> {
+			selectEditingTerm(StockTrend.TERM_LONG);
 			refreshLevelViews();
 		});
 
@@ -385,7 +404,7 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		if (TextUtils.equals(mAction, Constant.ACTION_STOCK_NEW)) {
 			setTitle(R.string.stock_insert);
 			mStock.addFlag(Stock.FLAG_FAVORITE);
-			// 去掉缺省为中期：新建时不默认任何波段
+			// 缺省为无：新建时不默认任何 Target 波段，下拉框默认显示 None
 			mLayoutStockNameCodeDisplay.setVisibility(View.GONE);
 			mLayoutStockNameCodeEdit.setVisibility(View.VISIBLE);
 		} else if (TextUtils.equals(mAction, Constant.ACTION_STOCK_EDIT)) {
@@ -417,26 +436,83 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 
 	/**
 	 * 将 SHORT / MEDIUM / LONG 三套所有周期的 Target Level 全部清零。
-	 * 使用 setTargetLevel(period, level, flag) 三参数重载，
-	 * 直接指定波段，不依赖也不改变当前 flag，无副作用。
+	 * 使用 setTargetLevel(period, level, term) 三参数重载，
+	 * 直接指定波段，不依赖也不改变当前 Target 波段，无副作用。
 	 */
 	private void clearAllTargetLevels() {
-		final int[] flags = { Stock.FLAG_SHORT, Stock.FLAG_MEDIUM, Stock.FLAG_LONG };
-		for (int flag : flags) {
+		final int[] terms = { StockTrend.TERM_SHORT, StockTrend.TERM_MEDIUM, StockTrend.TERM_LONG };
+		for (int term : terms) {
 			for (String period : Period.PERIODS) {
-				mStock.setTargetLevel(period, StockTrend.LEVEL_NONE, flag);
+				mStock.setTargetLevel(period, StockTrend.LEVEL_NONE, term);
 			}
 		}
 	}
 
 	/**
-	 * 返回当前波段对应的 flag；无任何波段时返回 FLAG_NONE。
+	 * 根据 Target 下拉框选中位置应用目标波段。
+	 * position 0=无：清空全部目标位并移除 Target 标记；1/2/3=短/中/长线：设置 Target 波段。
+	 * 同时把 level 编辑标签页同步到该波段，方便立即编辑该档位的目标位。
 	 */
-	private int getCurrentTermFlag() {
-		if (mStock.hasFlag(Stock.FLAG_SHORT)) return Stock.FLAG_SHORT;
-		if (mStock.hasFlag(Stock.FLAG_MEDIUM)) return Stock.FLAG_MEDIUM;
-		if (mStock.hasFlag(Stock.FLAG_LONG)) return Stock.FLAG_LONG;
-		return Stock.FLAG_NONE;
+	private void applyTargetTermFromSpinner(int position) {
+		int term = termFromPosition(position);
+		boolean hasTarget = (term != StockTrend.TERM_NONE);
+
+		updateQuotaEditState(hasTarget);
+
+		mStock.setTargetTerm(term);
+		if (hasTarget) {
+			mStock.addFlag(Stock.FLAG_TARGET);
+			// 下拉框选定后，默认编辑该波段的 level（标签页仅决定编辑档位）
+			selectEditingTerm(term);
+		} else {
+			// 选"无"等同于原取消勾选：三套 Level 清零、移除 Target 标记
+			clearAllTargetLevels();
+			mStock.removeFlag(Stock.FLAG_TARGET);
+			selectEditingTerm(StockTrend.TERM_NONE);
+		}
+
+		refreshLevelViews();
+	}
+
+	/** 下拉位置 → 波段：0=无，1=短线，2=中线，3=长线。 */
+	private int termFromPosition(int position) {
+		switch (position) {
+			case 1:
+				return StockTrend.TERM_SHORT;
+			case 2:
+				return StockTrend.TERM_MEDIUM;
+			case 3:
+				return StockTrend.TERM_LONG;
+			default:
+				return StockTrend.TERM_NONE;
+		}
+	}
+
+	/** 波段 → 下拉位置，TERM_NONE 对应"无"（第一项）。 */
+	private int positionFromTerm(int term) {
+		if (term == StockTrend.TERM_SHORT) return 1;
+		if (term == StockTrend.TERM_MEDIUM) return 2;
+		if (term == StockTrend.TERM_LONG) return 3;
+		return 0;
+	}
+
+	/**
+	 * 切换当前编辑 level 的档位，并更新三个标签页的高亮样式。
+	 * 只影响 picker 读写哪一档 level，不改变 Target 波段。
+	 */
+	private void selectEditingTerm(int term) {
+		mEditingTerm = term;
+		setTabHighlight(mTabEditShort, term == StockTrend.TERM_SHORT);
+		setTabHighlight(mTabEditMedium, term == StockTrend.TERM_MEDIUM);
+		setTabHighlight(mTabEditLong, term == StockTrend.TERM_LONG);
+	}
+
+	private void setTabHighlight(TextView tab, boolean selected) {
+		if (tab == null) {
+			return;
+		}
+		// 背景与文字颜色均由 selector 按 selected 状态切换
+		tab.setSelected(selected);
 	}
 
 	/**
@@ -834,7 +910,12 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	private void updateTargetImageView(String period, int currentLevel, ImageView targetImageView) {
-		int target = mStock.getTargetLevel(period);
+		// 与 LevelPicker 保持一致：准星状态取自当前编辑档位的 level，
+		// 而不是股票持久化的 Target 波段（两者相互独立）。
+		int term = mEditingTerm;
+		int target = (term == StockTrend.TERM_NONE)
+				? StockTrend.LEVEL_NONE
+				: mStock.getTargetLevel(period, term);
 		if (target > StockTrend.LEVEL_NONE && target == currentLevel) {
 			targetImageView.setImageResource(R.drawable.ic_crosshair_checked);
 		} else {
@@ -843,25 +924,16 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	void updateView() {
-		boolean isTargetChecked = mStock.hasFlag(Stock.FLAG_TARGET);
-		mCheckBoxTarget.setChecked(isTargetChecked);
+		// 下拉框直接显示当前 Target 波段；以编程方式回填，避免触发选择监听的副作用
+		mIsSettingTargetTerm = true;
+		mSpinnerTargetTerm.setSelection(positionFromTerm(mStock.getTargetTerm()));
+		mIsSettingTargetTerm = false;
 
-		boolean isShort = mStock.hasFlag(Stock.FLAG_SHORT);
-		boolean isMedium = mStock.hasFlag(Stock.FLAG_MEDIUM);
-		boolean isLong = mStock.hasFlag(Stock.FLAG_LONG);
-		if (isShort) {
-			mRadioGroupTerm.check(R.id.radio_short);
-		} else if (isMedium) {
-			mRadioGroupTerm.check(R.id.radio_medium);
-		} else if (isLong) {
-			mRadioGroupTerm.check(R.id.radio_long);
-		} else {
-			// 去掉缺省为长期的初始化设置：无波段时不选中任何单选框
-			mRadioGroupTerm.clearCheck();
-		}
+		// level 编辑标签页回填该股票上次的查看档位（ViewTerm）
+		selectEditingTerm(mStock.getViewTerm());
 
 		// 根据Target状态更新Quota的显示状态
-		updateQuotaEditState(isTargetChecked);
+		updateQuotaEditState(mStock.hasFlag(Stock.FLAG_TARGET));
 
 		mEditTextStockName.setText(mStock.getName());
 		mEditTextStockCode.setText(mStock.getCode());
@@ -975,9 +1047,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				}
 				break;
 
-			case R.id.checkbox_target:
-				break;
-
 			case R.id.imageview_month_target:
 				toggleTargetImageView(Period.MONTH, mLevelPickerMonth.getValue(), mImageViewMonthTarget);
 				break;
@@ -1035,8 +1104,11 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 					}
 				}
 
-				if (mCheckBoxTarget.isChecked()) {
-					mStock.addFlag(Stock.FLAG_TARGET);
+			// Target 波段由四态下拉框决定；标签页只编辑 level，不参与波段设置
+			int targetTerm = termFromPosition(mSpinnerTargetTerm.getSelectedItemPosition());
+			mStock.setTargetTerm(targetTerm);
+			if (targetTerm != StockTrend.TERM_NONE) {
+				mStock.addFlag(Stock.FLAG_TARGET);
 
 					// 保存Locked值（确保是100的整数倍）
 					try {
@@ -1112,25 +1184,10 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 					mStock.setSellProfit(0);
 				}
 
-				if (mRadioShort.isChecked()) {
-					mStock.removeFlag(Stock.FLAG_MEDIUM);
-					mStock.removeFlag(Stock.FLAG_LONG);
-					mStock.addFlag(Stock.FLAG_SHORT);
-				} else if (mRadioMedium.isChecked()) {
-					mStock.removeFlag(Stock.FLAG_SHORT);
-					mStock.removeFlag(Stock.FLAG_LONG);
-					mStock.addFlag(Stock.FLAG_MEDIUM);
-				} else if (mRadioLong.isChecked()) {
-					mStock.removeFlag(Stock.FLAG_SHORT);
-					mStock.removeFlag(Stock.FLAG_MEDIUM);
-					mStock.addFlag(Stock.FLAG_LONG);
-				} else {
-					mStock.removeFlag(Stock.FLAG_SHORT);
-					mStock.removeFlag(Stock.FLAG_MEDIUM);
-					mStock.removeFlag(Stock.FLAG_LONG);
-				}
+			// 记住当前编辑的 level 档位作为该股票的图形查看波段，随编辑一起写库
+			mStock.setViewTerm(mEditingTerm);
 
-				String name = mEditTextStockName.getText().toString();
+			String name = mEditTextStockName.getText().toString();
 				String code = mEditTextStockCode.getText().toString();
 
 				if (!TextUtils.isEmpty(name)) {
@@ -1168,6 +1225,13 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 					mStockDataProvider.analyze(mStock);
 				}
 				mBackgroundHandler.downloadStockData(mStock);
+
+				// 点击 OK 强制进入图表列表，并按该股票刚保存的 ViewTerm 显示
+				// （不设置 EXTRA_OPEN_TARGET_TERM，图表列表即跟随 ViewTerm）。
+				Intent chartIntent = new Intent(this, StockFavoriteChartListActivity.class);
+				chartIntent.putExtra(Constant.EXTRA_STOCK_ID, mStock.getId());
+				startActivity(chartIntent);
+
 				getIntent().putExtra(Constant.EXTRA_STOCK_ID, mStock.getId());
 				setResult(RESULT_OK, getIntent());
 				finish();
@@ -1199,9 +1263,9 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	private void toggleTargetImageView(String period, int target, ImageView imageView) {
-		// 无波段时直接返回：不提示、不改变图标、不写数据
-		int flag = getCurrentTermFlag();
-		if (flag == Stock.FLAG_NONE) {
+		// 无编辑波段时直接返回：不提示、不改变图标、不写数据
+		int term = mEditingTerm;
+		if (term == StockTrend.TERM_NONE) {
 			return;
 		}
 
@@ -1209,13 +1273,13 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 
 		if (isCrosshairIconShow(imageView)) {
 			imageView.setImageResource(R.drawable.ic_crosshair_unchecked);
-			mStock.setTargetLevel(period, StockTrend.LEVEL_NONE, flag);
+			mStock.setTargetLevel(period, StockTrend.LEVEL_NONE, term);
 			if (picker != null) {
 				picker.setTargetValue(StockTrend.LEVEL_NONE);
 			}
 		} else {
 			imageView.setImageResource(R.drawable.ic_crosshair_checked);
-			mStock.setTargetLevel(period, target, flag);
+			mStock.setTargetLevel(period, target, term);
 			if (picker != null) {
 				picker.setTargetValue(target);
 			}
@@ -1258,22 +1322,22 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	/**
-	 * 按当前波段(SHORT/MEDIUM/LONG)刷新各周期的 LevelPicker、net文本与准星图标。
-	 * 无当前波段时，一律显示 LEVEL_NONE（不触发 getTargetLevel(period) 的自动加 FLAG_LONG 副作用）。
+	 * 按当前正在编辑的波段(短/中/长标签页)刷新各周期的 LevelPicker、net文本与准星图标。
+	 * 该波段与 Target 波段相互独立；无编辑波段时一律显示 LEVEL_NONE。
 	 */
 	private void refreshLevelViews() {
-		int flag = getCurrentTermFlag();
-		boolean noTerm = (flag == Stock.FLAG_NONE);
+		int term = mEditingTerm;
+		boolean noTerm = (term == StockTrend.TERM_NONE);
 
-		int monthLevel = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MONTH, flag);
-		int weekLevel  = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.WEEK, flag);
-		int dayLevel   = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.DAY, flag);
-		int min120Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN120, flag);
-		int min90Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN90, flag);
-		int min60Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN60, flag);
-		int min30Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN30, flag);
-		int min15Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN15, flag);
-		int min5Level  = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN5, flag);
+		int monthLevel = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MONTH, term);
+		int weekLevel  = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.WEEK, term);
+		int dayLevel   = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.DAY, term);
+		int min120Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN120, term);
+		int min90Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN90, term);
+		int min60Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN60, term);
+		int min30Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN30, term);
+		int min15Level = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN15, term);
+		int min5Level  = noTerm ? StockTrend.LEVEL_NONE : mStock.getTargetLevel(Period.MIN5, term);
 
 		mLevelPickerMonth.setTargetValue(monthLevel);
 		mLevelPickerWeek.setTargetValue(weekLevel);

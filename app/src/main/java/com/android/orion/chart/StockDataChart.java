@@ -59,12 +59,19 @@ public class StockDataChart {
 	Stock mStock;
 	String mPeriod;
 	int mTargetLevel;
+	// 缩略图点击时指定的展示波段；TERM_NONE 表示沿用股票自身持久化的 Target 波段。
+	int mViewTerm = StockTrend.TERM_NONE;
 	ArrayMap<String, StockTrend> mStockTrendMap;
 
 	public StockDataChart(Stock stock, String period) {
+		this(stock, period, StockTrend.TERM_NONE);
+	}
+
+	public StockDataChart(Stock stock, String period, int viewTerm) {
 		mStock = stock;
 		mPeriod = period;
-		mTargetLevel = mStock.getTargetLevel(period);
+		mViewTerm = viewTerm;
+		mTargetLevel = resolveTargetLevel(mStock, period, mViewTerm);
 
 		for (int i = 0; i < StockTrend.LEVELS.length; i++) {
 			if (mTrendEntryList[i] == null) {
@@ -81,13 +88,31 @@ public class StockDataChart {
 		}
 	}
 
+	public void setViewTerm(int term) {
+		mViewTerm = term;
+		mTargetLevel = resolveTargetLevel(mStock, mPeriod, mViewTerm);
+	}
+
+	/**
+	 * 目标位波段：优先用缩略图传入的展示波段，未指定时沿用股票持久化的 Target 波段。
+	 */
+	private int resolveTargetLevel(Stock stock, String period, int term) {
+		if (stock == null || period == null) {
+			return StockTrend.LEVEL_NONE;
+		}
+		if (term == StockTrend.TERM_NONE) {
+			return stock.getTargetLevel(period);
+		}
+		return stock.getTargetLevel(period, term);
+	}
+
 	public void setupStockTrendMap(Stock stock, String period, ArrayMap<String, StockTrend> stockTrendMap) {
 		if (stock == null || stockTrendMap == null) {
 			return;
 		}
 		mStock = stock;
 		mPeriod = period;
-		mTargetLevel = mStock.getTargetLevel(period);
+		mTargetLevel = resolveTargetLevel(mStock, period, mViewTerm);
 		mStockTrendMap = stockTrendMap;
 	}
 

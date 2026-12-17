@@ -37,6 +37,7 @@ import java.util.ArrayList;
 public class BaseActivity extends Activity implements IBackgroundHandler, AnalyzeListener, DownloadListener {
 
 	private static final int REQUEST_EXTERNAL_STORAGE = 1;
+	private static final int REQUEST_POST_NOTIFICATIONS = 2;
 	private static final String[] PERMISSIONS_STORAGE = {"android.permission.READ_EXTERNAL_STORAGE",
 			"android.permission.WRITE_EXTERNAL_STORAGE"};
 	ArrayMap<String, Stock> mStockArrayMap = new ArrayMap<>();
@@ -193,6 +194,16 @@ public class BaseActivity extends Activity implements IBackgroundHandler, Analyz
 			}
 		}
 
+		// Android 13+ 需要运行时申请通知权限，否则 notify() 会被系统静默丢弃
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+					!= PackageManager.PERMISSION_GRANTED) {
+				ActivityCompat.requestPermissions(this,
+						new String[]{Manifest.permission.POST_NOTIFICATIONS},
+						REQUEST_POST_NOTIFICATIONS);
+			}
+		}
+
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
 			if (!isIgnoringBatteryOptimizations()) {
 				requestIgnoreBatteryOptimizations();
@@ -210,6 +221,12 @@ public class BaseActivity extends Activity implements IBackgroundHandler, Analyz
 					Toast.makeText(this, "授权成功！", Toast.LENGTH_SHORT).show();
 				} else {
 					Toast.makeText(this, "授权被拒绝！", Toast.LENGTH_SHORT).show();
+				}
+				return;
+			}
+			case REQUEST_POST_NOTIFICATIONS: {
+				if (!(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED)) {
+					Toast.makeText(this, "未授予通知权限，仓位提醒将无法显示！", Toast.LENGTH_LONG).show();
 				}
 				return;
 			}

@@ -30,6 +30,7 @@ import com.android.orion.interfaces.IStockDataProvider;
 import com.android.orion.interfaces.StockListener;
 import com.android.orion.manager.StockDatabaseManager;
 import com.android.orion.manager.StockManager;
+import com.android.orion.manager.StockNotificationManager;
 import com.android.orion.service.StockService;
 import com.android.orion.constant.Constant;
 import com.android.orion.setting.Setting;
@@ -1222,6 +1223,8 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		try {
 			onAnalyzeStart(stock.getCode());
 			mStockAnalyzer.analyze(stock);
+			// 仓位提示不依赖趋势变化，每次分析完成后独立评估
+			StockNotificationManager.getInstance().notifyPosition(stock);
 		} catch (Exception e) {
 			e.printStackTrace();
 		} finally {
