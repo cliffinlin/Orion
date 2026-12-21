@@ -22,6 +22,7 @@ import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
 
 import com.android.orion.R;
+import com.android.orion.analyzer.EchoCalculator;
 import com.android.orion.chart.ChartSyncHelper;
 import com.android.orion.chart.StockDataChart;
 import com.android.orion.data.Period;
@@ -467,6 +468,9 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		try {
 			stockDataChart.clear();
+			// echo 按「当前查看波段」对应的 level 现算，需保留带顶点标志的数据副本；
+			// 数据库里的 echo 只按 TargetTerm 算过一次，不能用于其他波段。
+			ArrayList<StockData> echoSourceList = new ArrayList<>();
 			if ((cursor != null) && (cursor.getCount() > 0)) {
 				String dateString;
 				String timeString;
@@ -474,6 +478,10 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 				while (cursor.moveToNext()) {
 					int index = stockDataChart.mXValues.size();
 					mStockData.set(cursor);
+
+					StockData echoSource = new StockData(mStockData);
+					echoSource.setIndex(index);
+					echoSourceList.add(echoSource);
 
 					dateString = mStockData.getDate();
 					timeString = mStockData.getTime();
@@ -512,8 +520,23 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 					BarEntry histogramBarEntry = new BarEntry((float) mStockData.getMacd().getHistogram(), index);
 					stockDataChart.mHistogramEntryList.add(histogramBarEntry);
 
+					// 先用数据库里的 echo 兜底；若按查看波段重算成功会在下面替换。
 					Entry echoEntry = new Entry((float) mStockData.getMacd().getEcho(), index);
 					stockDataChart.mEchoEntryList.add(echoEntry);
+				}
+			}
+
+			// 副图 echo 与主图高亮趋势线必须处于同一波段：
+			// 按 stockDataChart 由 ViewTerm 解析出的 level 现算，避免始终显示 TargetTerm 的 echo。
+			if (!Setting.getDisplayCandle() && !echoSourceList.isEmpty()) {
+				ArrayList<Double> echoList = EchoCalculator.calculate(
+						stockDataChart.getPeriod(), echoSourceList, stockDataChart.getTargetLevel());
+				if (echoList.size() == stockDataChart.mXValues.size()) {
+					stockDataChart.mEchoEntryList.clear();
+					for (int i = 0; i < echoList.size(); i++) {
+						stockDataChart.mEchoEntryList.add(
+								new Entry((float) echoList.get(i).doubleValue(), i));
+					}
 				}
 			}
 

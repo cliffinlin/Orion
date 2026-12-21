@@ -93,6 +93,15 @@ public class StockDataChart {
 		mTargetLevel = resolveTargetLevel(mStock, mPeriod, mViewTerm);
 	}
 
+	public String getPeriod() {
+		return mPeriod;
+	}
+
+	/** 当前查看波段对应的 level，主图高亮趋势线与副图 echo 都以此为准 */
+	public int getTargetLevel() {
+		return mTargetLevel;
+	}
+
 	/**
 	 * 目标位波段：优先用缩略图传入的展示波段，未指定时沿用股票持久化的 Target 波段。
 	 */

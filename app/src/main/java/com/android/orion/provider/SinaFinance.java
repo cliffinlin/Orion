@@ -703,7 +703,6 @@ public class SinaFinance extends StockDataProvider {
 					.getPeriod());
 			if (TextUtils.isEmpty(stockData.getCreated())
 					|| (defaultValue == jsonArray.size())) {
-				mStockDatabaseManager.deleteStockData(stockData.getSE(), stockData.getCode(), stockData.getPeriod());
 				bulkInsert = true;
 			}
 
@@ -781,7 +780,7 @@ public class SinaFinance extends StockDataProvider {
 							.size()];
 					contentValuesArray = mContentValuesList
 							.toArray(contentValuesArray);
-					mStockDatabaseManager.bulkInsertStockData(contentValuesArray);
+					mStockDatabaseManager.bulkReplaceStockData(contentValuesArray);
 				}
 			}
 

@@ -9,6 +9,7 @@ import android.content.ContentValues;
 import android.content.OperationApplicationException;
 import android.content.UriMatcher;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteQueryBuilder;
 import android.net.Uri;
 import android.provider.BaseColumns;
@@ -26,6 +27,8 @@ public class StockContentProvider extends ContentProvider {
 
 	public static final int STOCK_DATA = 200;
 	public static final int STOCK_DATA_ID = 201;
+	public static final int STOCK_DATA_UPSERT = 202;
+	public static final int STOCK_DATA_REPLACE_PERIOD = 203;
 
 	public static final int STOCK_DEAL = 300;
 	public static final int STOCK_DEAL_ID = 301;
@@ -61,6 +64,10 @@ public class StockContentProvider extends ContentProvider {
 				DatabaseContract.StockData.TABLE_NAME, STOCK_DATA);
 		mUriMatcher.addURI(DatabaseContract.AUTHORITY,
 				DatabaseContract.StockData.TABLE_NAME + "/#", STOCK_DATA_ID);
+		mUriMatcher.addURI(DatabaseContract.AUTHORITY,
+				DatabaseContract.StockData.TABLE_NAME + "/upsert", STOCK_DATA_UPSERT);
+		mUriMatcher.addURI(DatabaseContract.AUTHORITY,
+				DatabaseContract.StockData.TABLE_NAME + "/replace_period", STOCK_DATA_REPLACE_PERIOD);
 
 		mUriMatcher.addURI(DatabaseContract.AUTHORITY,
 				DatabaseContract.StockDeal.TABLE_NAME, STOCK_DEAL);
@@ -317,9 +324,30 @@ public class StockContentProvider extends ContentProvider {
 					break;
 
 				case STOCK_DATA:
-					id = mStockDatabaseManager.mDatabase.insert(
-							DatabaseContract.StockData.TABLE_NAME, null, contentValues);
+				case STOCK_DATA_REPLACE_PERIOD:
+					// 唯一索引已保证业务键唯一；IGNORE 让重复插入静默跳过，
+					// 避免抛约束异常导致整批 bulkInsert 失败。
+					id = mStockDatabaseManager.mDatabase.insertWithOnConflict(
+							DatabaseContract.StockData.TABLE_NAME, null, contentValues,
+							SQLiteDatabase.CONFLICT_IGNORE);
 					break;
+
+				case STOCK_DATA_UPSERT: {
+					// 与调用方在同一次 beginTransaction 内完成"先删同键 + 插入"，
+					// 替代原先两次独立 ContentResolver 调用（非原子、有并发窗口）。
+					String selection = DatabaseContract.SELECTION_STOCK_PERIOD_DATE_TIME(
+							contentValues.getAsString(DatabaseContract.COLUMN_SE),
+							contentValues.getAsString(DatabaseContract.COLUMN_CODE),
+							contentValues.getAsString(DatabaseContract.COLUMN_PERIOD),
+							contentValues.getAsString(DatabaseContract.COLUMN_DATE),
+							contentValues.getAsString(DatabaseContract.COLUMN_TIME));
+					mStockDatabaseManager.mDatabase.delete(
+							DatabaseContract.StockData.TABLE_NAME, selection, null);
+					id = mStockDatabaseManager.mDatabase.insertWithOnConflict(
+							DatabaseContract.StockData.TABLE_NAME, null, contentValues,
+							SQLiteDatabase.CONFLICT_IGNORE);
+					break;
+				}
 
 				case STOCK_DEAL:
 					id = mStockDatabaseManager.mDatabase.insert(
@@ -393,6 +421,17 @@ public class StockContentProvider extends ContentProvider {
 
 		try {
 			mStockDatabaseManager.beginTransaction();
+			// 整周期替换：在同一个事务里先删除该股票该周期的全部旧数据，
+			// 再逐条 IGNORE 插入，避免"删除"和"写入"跨两次 ContentResolver 调用。
+			if ((mUriMatcher.match(uri) == STOCK_DATA_REPLACE_PERIOD)
+					&& (values != null) && (values.length > 0)) {
+				String se = values[0].getAsString(DatabaseContract.COLUMN_SE);
+				String code = values[0].getAsString(DatabaseContract.COLUMN_CODE);
+				String period = values[0].getAsString(DatabaseContract.COLUMN_PERIOD);
+				mStockDatabaseManager.mDatabase.delete(
+						DatabaseContract.StockData.TABLE_NAME,
+						DatabaseContract.SELECTION_STOCK_PERIOD(se, code, period), null);
+			}
 			for (ContentValues contentValues : values) {
 				if (insert(uri, contentValues, false) != null) {
 					result++;

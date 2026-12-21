@@ -262,7 +262,6 @@ public class QQFinance extends StockDataProvider {
 
 			defaultValue = getAvailableHistoryLength(stockData.getPeriod());
 			if (TextUtils.isEmpty(stockData.getCreated()) || (klineArray.size() >= defaultValue)) {
-				mStockDatabaseManager.deleteStockData(stockData.getSE(), stockData.getCode(), stockData.getPeriod());
 				bulkInsert = true;
 			}
 
@@ -359,7 +358,7 @@ public class QQFinance extends StockDataProvider {
 
 					ContentValues[] contentValuesArray = new ContentValues[mContentValuesList.size()];
 					contentValuesArray = mContentValuesList.toArray(contentValuesArray);
-					mStockDatabaseManager.bulkInsertStockData(contentValuesArray);
+					mStockDatabaseManager.bulkReplaceStockData(contentValuesArray);
 				}
 			}
 

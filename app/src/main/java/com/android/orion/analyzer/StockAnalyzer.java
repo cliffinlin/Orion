@@ -12,7 +12,6 @@ import com.android.orion.database.StockData;
 import com.android.orion.database.StockRadar;
 import com.android.orion.database.StockTrend;
 import com.android.orion.manager.StockDatabaseManager;
-import com.android.orion.constant.Constant;
 import com.android.orion.setting.Setting;
 import com.android.orion.utility.Logger;
 import com.android.orion.utility.StopWatch;
@@ -118,7 +117,8 @@ public class StockAnalyzer {
 		}
 	}
 
-	private void analyzeMACD(String period) {
+	// 与 EchoCalculator 共用 FourierAnalyzer 的静态状态，用实例锁串行化
+	private synchronized void analyzeMACD(String period) {
 		if (mStockDataList == null || mStockDataList.size() < StockTrend.VERTEX_SIZE) {
 			return;
 		}
@@ -170,99 +170,12 @@ public class StockAnalyzer {
 	}
 
 	void setupPulseList(int level) {
-		int startIndex = 0;
-		int endIndex = 0;
-		double startValue;
-		double endValue;
-		ArrayList<StockData> vertexDataList = new ArrayList<>();
-		ArrayList<Double> vertexValueList = new ArrayList<>();
-
+		EchoCalculator.PulseResult result = EchoCalculator.buildPulseList(mStockDataList, level);
 		mPulseList.clear();
-		setupVertexList(level, vertexDataList, vertexValueList);
-		if (vertexDataList.size() < StockTrend.VERTEX_SIZE || vertexDataList.size() != vertexValueList.size()) {
-			return;
+		mPulseList.addAll(result.pulseList);
+		if (result.componentCount > 0) {
+			FourierAnalyzer.setComponentCount(result.componentCount);
 		}
-
-		for (int i = 1; i < vertexValueList.size(); i++) {
-			startIndex = vertexDataList.get(i - 1).getIndex();
-			startValue = vertexValueList.get(i - 1);
-			endIndex = vertexDataList.get(i).getIndex();
-			endValue = vertexValueList.get(i);
-			for (int j = startIndex; j < endIndex; j++) {
-				double interpolated = Utility.interpolate(startIndex, startValue, endIndex, endValue, j);
-				mPulseList.add(interpolated);
-			}
-			if (i == vertexValueList.size() - 1) {
-				mPulseList.add(vertexValueList.get(i));
-			}
-		}
-
-		FourierAnalyzer.setComponentCount(vertexValueList.size());
-	}
-
-	void setupVertexList(int level, ArrayList<StockData> vertexDataList, ArrayList<Double> vertexValueList) {
-		StockData extendData = null;
-		StockData vertexData = null;
-		int size = mStockDataList.size();
-		boolean inserted = false;
-
-		if (vertexDataList == null) {
-			vertexDataList = new ArrayList<>();
-		}
-
-		if (vertexValueList == null) {
-			vertexValueList = new ArrayList<>();
-		}
-
-		for (int i = 0; i < size; i++) {
-			StockData stockData = mStockDataList.get(i);
-			if (stockData.vertexOf(StockTrend.getVertexTOP(level)) || stockData.vertexOf(StockTrend.getVertexBottom(level))) {
-				vertexData = new StockData(stockData);
-				vertexDataList.add(vertexData);
-				vertexValueList.add(getVertexValue(level, vertexData));
-
-				if (!inserted) {
-					inserted = true;
-					extendData = new StockData(mStockDataList.get(0));
-					extendVertexData(level, vertexData, extendData);
-					vertexDataList.add(0, extendData);
-					vertexValueList.add(0, getVertexValue(level, extendData));
-				}
-			}
-
-			if (i == size - 1) {
-				if (vertexData != null) {
-					extendData = new StockData(stockData);
-					extendVertexData(level, vertexData, extendData);
-					vertexDataList.add(extendData);
-					vertexValueList.add(getVertexValue(level, extendData));
-				}
-			}
-		}
-	}
-
-	void extendVertexData(int level, StockData vertexData, StockData extendData) {
-		if (vertexData == null || extendData == null) {
-			return;
-		}
-		if (vertexData.vertexOf(StockTrend.getVertexTOP(level))) {
-			extendData.addVertex(StockTrend.getVertexBottom(level));
-		} else if (vertexData.vertexOf(StockTrend.getVertexBottom(level))) {
-			extendData.addVertex(StockTrend.getVertexTOP(level));
-		}
-	}
-
-	double getVertexValue(int level, StockData vertexData) {
-		double result = 0;
-		if (vertexData == null) {
-			return result;
-		}
-		if (vertexData.vertexOf(StockTrend.getVertexTOP(level))) {
-			result  = Constant.PULSE_HIGH;
-		} else if (vertexData.vertexOf(StockTrend.getVertexBottom(level))) {
-			result  = Constant.PULSE_LOW;
-		}
-		return result;
 	}
 
 	void loadStockRadarMap(String period) {
@@ -274,26 +187,35 @@ public class StockAnalyzer {
 		mStockDataList = mStock.getStockDataList(period, StockTrend.LEVEL_NONE);
 		mStockDatabaseManager.loadStockDataList(mStock, period, mStockDataList);
 
-		boolean foundRepeated = false;
-		if (period.equals(Period.MONTH) || period.equals(Period.WEEK)) {
-			if (mStockDataList == null || mStockDataList.isEmpty()) {
-				return;
-			}
+		if (mStockDataList == null || mStockDataList.isEmpty()) {
+			return;
+		}
 
-			for (int i = mStockDataList.size() - 1; i > 0; i--) {
-				StockData current = mStockDataList.get(i);
-				StockData prev = mStockDataList.get(i - 1);
-				if (period.equals(Period.MONTH) && TextUtils.equals(prev.getMonth(), current.getMonth())
-						|| period.equals(Period.WEEK) && TextUtils.equals(prev.getWeek(), current.getWeek())) {
-					mStockDatabaseManager.deleteStockData(prev.getId());
-					foundRepeated = true;
-				}
+		// 所有周期统一按业务键去重（月/周沿用月/周键，其余按日期+时间），
+		// 防止历史脏数据被分析后再次全量写回、反复固化重复 K 线。
+		boolean foundRepeated = false;
+		for (int i = mStockDataList.size() - 1; i > 0; i--) {
+			StockData current = mStockDataList.get(i);
+			StockData prev = mStockDataList.get(i - 1);
+			if (TextUtils.equals(dedupeKey(prev, period), dedupeKey(current, period))) {
+				mStockDatabaseManager.deleteStockData(prev.getId());
+				foundRepeated = true;
 			}
 		}
 
 		if (foundRepeated) {
 			mStockDatabaseManager.loadStockDataList(mStock, period, mStockDataList);
 		}
+	}
+
+	private String dedupeKey(StockData stockData, String period) {
+		if (Period.MONTH.equals(period)) {
+			return stockData.getMonth();
+		}
+		if (Period.WEEK.equals(period)) {
+			return stockData.getWeek();
+		}
+		return stockData.getDateTime();
 	}
 
 	private static class SingletonHolder {

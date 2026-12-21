@@ -433,6 +433,9 @@ public class DatabaseContract {
 
 		public static final Uri CONTENT_URI = Uri.withAppendedPath(
 				DatabaseContract.CONTENT_URI, TABLE_NAME);
+		// 原子操作：UPSERT 在同事务内先删同业务键再插入；REPLACE 在同事务内先删整周期再批量插入。
+		public static final Uri UPSERT_URI = Uri.withAppendedPath(CONTENT_URI, "upsert");
+		public static final Uri REPLACE_PERIOD_URI = Uri.withAppendedPath(CONTENT_URI, "replace_period");
 		public static final String CONTENT_TYPE = ContentResolver.CURSOR_DIR_BASE_TYPE
 				+ "/" + DATABASE_NAME + "/" + TABLE_NAME;
 		public static final String CONTENT_ITEM_TYPE = ContentResolver.CURSOR_ITEM_BASE_TYPE
@@ -473,6 +476,13 @@ public class DatabaseContract {
 				+ COLUMN_MODIFIED + TEXT_TYPE + " )";
 		static final String CREATE_TABLE = "CREATE TABLE " + TABLE_NAME
 				+ CREATE_TABLE_CONTENT;
+
+		// 业务唯一键：同一只股票、同一周期、同一天、同一时间只保留一根 K 线。
+		public static final String UNIQUE_INDEX_NAME = "idx_stock_data_unique";
+		public static final String CREATE_UNIQUE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS "
+				+ UNIQUE_INDEX_NAME + " ON " + TABLE_NAME + " ("
+				+ COLUMN_SE + ", " + COLUMN_CODE + ", " + COLUMN_PERIOD
+				+ ", " + COLUMN_DATE + ", " + COLUMN_TIME + ")";
 	}
 
 	public static abstract class StockRadar implements BaseColumns {

@@ -27,6 +27,7 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 			db.execSQL(DatabaseContract.StockBonus.CREATE_TABLE);
 			db.execSQL(DatabaseContract.StockShare.CREATE_TABLE);
 			db.execSQL(DatabaseContract.TDXData.CREATE_TABLE);
+			db.execSQL(DatabaseContract.StockData.CREATE_UNIQUE_INDEX);
 			db.setTransactionSuccessful();
 		} catch (Exception e) {
 			e.printStackTrace();

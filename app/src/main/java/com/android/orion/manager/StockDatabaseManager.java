@@ -353,6 +353,11 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return bulkInsert(DatabaseContract.StockData.CONTENT_URI, contentValuesArray);
 	}
 
+	// 整周期原子替换：删除旧周期与插入新数据在同一数据库事务内完成。
+	public int bulkReplaceStockData(ContentValues[] contentValuesArray) {
+		return bulkInsert(DatabaseContract.StockData.REPLACE_PERIOD_URI, contentValuesArray);
+	}
+
 	public int deleteStockData(Stock stock) {
 		if (stock == null) {
 			return 0;
@@ -409,11 +414,8 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		stockData.setCreated(now);
 		stockData.setModified(now);
 
-		String selection = DatabaseContract.SELECTION_STOCK_PERIOD_DATE_TIME(
-				stockData.getSE(), stockData.getCode(), stockData.getPeriod(),
-				stockData.getDate(), stockData.getTime());
-		delete(DatabaseContract.StockData.CONTENT_URI, selection, null);
-		insertStockData(stockData);
+		// 走 UPSERT_URI，由 Provider 在同一次数据库事务内完成"先删同键 + 插入"。
+		insert(DatabaseContract.StockData.UPSERT_URI, stockData.getContentValues());
 	}
 
 	public void updateStockData(Stock stock, String period, ArrayList<StockData> stockDataList) {
@@ -422,7 +424,6 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		}
 
 		try {
-			deleteStockData(stock.getSE(), stock.getCode(), period);
 			ContentValues[] contentValues = new ContentValues[stockDataList.size()];
 			for (int i = 0; i < stockDataList.size(); i++) {
 				StockData stockData = stockDataList.get(i);
@@ -430,7 +431,8 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 				stockData.setModified(Utility.getCurrentDateTimeString());
 				contentValues[i] = stockData.getContentValues();
 			}
-			bulkInsertStockData(contentValues);
+			// 删除旧周期与写入新数据在同一事务内完成，避免中间状态被读到。
+			bulkReplaceStockData(contentValues);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
