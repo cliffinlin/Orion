@@ -1089,7 +1089,9 @@ public class TrendAnalyzer {
 		} else if (TextUtils.equals(period, Period.MONTH)) {
 			color = THUMBNAIL_RADA_COLOR_MONTH;
 		}
-		if (!activeTerm) {
+		// 日线及以上级别（日/周/月）在短/中/长三个波段中保持原有颜色，不随非 Target 波段变灰；
+		// 仅分钟线在非 Target 波段沿用灰显
+		if (!activeTerm && Period.isMinutePeriod(period)) {
 			color = Color.DKGRAY;
 		}
 
@@ -1144,12 +1146,11 @@ public class TrendAnalyzer {
 	/**
 	 * 从底部(数学 270°，即三四象限之间)逆时针到质心射线之间的扫描扇形填充（大圆半径），
 	 * 表示信号已扫过的区域。按象限分色：一/四象限红色透明、二/三象限绿色透明；
-	 * 射线进入买区([255°,270°])的那一段加深绿，进入卖区([75°,90°])的那一段加深红。
-	 * 当前角度落在第二/第三象限（[90°,270°)，买入方向）时，卖区不画深红而用绿透明补齐，扫过的所有段统一绿透明；
-	 * 角度落在第四象限（[270°,360°)）时，从 270° 重新扫出红色透明扇形；
-	 * 角度落在第一象限（[0°,90°)）时，保持一/四象限红透明并画出卖区深红。
+	 * 中心线（质心射线）处在买区([255°,270°])/卖区([75°,90°])时，该区小扇形才显示深绿/深红；
+	 * 中心线不在买卖区时，扫过的买卖区段沿用普通象限配色，不显示深色买卖区。
+	 * 其它扫描过的区域：Target 波段的彩色方案由中心线所在区域决定 —— 中心线在买方向([90°,270°])时
+	 * 一/四象限也用绿透明，在卖方向时一/四象限用红透明；二/三象限恒为绿透明。非 Target 波段统一灰显。
 	 * 注意：这是大圆扫描扇形，与 setupBaseLines 中按持仓比例绘制的小圆扇形无关。
-	 * activeTerm 为 false（该波段的缩略图不是当前 Target 波段）时整段使用灰色透明填充。
 	 */
 	private void addSweepFill(float centerX, float centerY, float throughX, float throughY, int color,
 	                          boolean activeTerm) {
@@ -1174,38 +1175,36 @@ public class TrendAnalyzer {
 		// 扫描区间展开为数学角 [270°, 270°+sweep]（可超过 360°），按象限/买卖区切段分别着色。
 		double endMath = 270d + sweep;
 
-		int redTransparent = (color & 0x00FFFFFF) | (90 << 24);        // 现有红透明（坐标轴色 + alpha90）
-		int greenTransparent = (Color.GREEN & 0x00FFFFFF) | (90 << 24); // 绿透明，同透明度
+		int redTransparent = (color & 0x00FFFFFF) | (90 << 24);        // Target 卖方向一/四象限红透明（坐标轴色 + alpha90）
+		int greenTransparent = (Color.GREEN & 0x00FFFFFF) | (90 << 24); // Target 买方向绿透明，同透明度
+		int grayTransparent = (Color.DKGRAY & 0x00FFFFFF) | (90 << 24);  // 非 Target 波段灰显
 		int deepRed = Config.COLOR_DARK_RED;       // 卖区深红
 		int deepGreen = Config.COLOR_DARK_GREEN;   // 买区深绿
 
-		// 非当前 Target 波段：不区分象限/买卖区，整段灰色透明，避免已切换走的波段仍显示红绿扫描区。
-		if (!activeTerm) {
-			int grayTransparent = (Color.DKGRAY & 0x00FFFFFF) | (90 << 24);
-			addSweepSegment(centerX, centerY, radiusLarge, 270d, Math.min(endMath, 360d), grayTransparent);
-			addSweepSegment(centerX, centerY, radiusLarge, 360d, Math.min(endMath, 450d), grayTransparent);
-			addSweepSegment(centerX, centerY, radiusLarge, 450d, Math.min(endMath, 540d), grayTransparent);
-			addSweepSegment(centerX, centerY, radiusLarge, 540d, Math.min(endMath, 630d), grayTransparent);
-			return;
-		}
-
-		// 当前角度在第二/第三象限（买入方向）时，整体扫过区域用绿透明，卖区段也用绿透明补齐（不留空白）；
-		// 角度在第四象限时保持默认象限配色，即从 270° 重新扫出红色透明扇形。
+		// 其它扫描过的区域：Target 的彩色方案由中心线所在区域决定 —— 中心线在买方向([90°,270°])时
+		// 一/四象限也用绿透明，在卖方向时用红透明；非 Target 统一灰显。
+		// 买卖区小扇形不受此限，进入时始终按卖红/买绿着色。
 		boolean buySide = rayMath >= 90d && rayMath < 270d;
-		int quadrant14Color = buySide ? greenTransparent : redTransparent;
+		int quadrant14Color = activeTerm ? (buySide ? greenTransparent : redTransparent) : grayTransparent;
+		int quadrant23Color = activeTerm ? greenTransparent : grayTransparent;
+
+		// 中心线只有真正落进买区/卖区时，扫过的对应小区段才显示深绿/深红；
+		// 否则该区段沿用相邻象限的普通配色，不显示买卖区。
+		boolean inSellZone = rayMath >= 75d && rayMath < 90d;
+		boolean inBuyZone = rayMath >= 255d && rayMath < 270d;
 
 		// 第四象限 270°~360°
 		addSweepSegment(centerX, centerY, radiusLarge, 270d, Math.min(endMath, 360d), quadrant14Color);
-		// 第一象限 0°~90°：默认 quadrant14Color，其中卖区 75°~90° 单独着色：
-		// 买入方向用绿透明补齐（与整体一致、不留空白），否则加深红。
+		// 第一象限 0°~90°：0°~75° 用象限色，卖区 75°~90° 仅在中心线落进卖区时深红
 		addSweepSegment(centerX, centerY, radiusLarge, 360d, Math.min(endMath, 435d), quadrant14Color);
 		addSweepSegment(centerX, centerY, radiusLarge, 435d, Math.min(endMath, 450d),
-				buySide ? greenTransparent : deepRed);
-		// 第二象限 90°~180°：绿透明
-		addSweepSegment(centerX, centerY, radiusLarge, 450d, Math.min(endMath, 540d), greenTransparent);
-		// 第三象限 180°~270°：绿透明，其中买区 255°~270° 单独加深绿
-		addSweepSegment(centerX, centerY, radiusLarge, 540d, Math.min(endMath, 615d), greenTransparent);
-		addSweepSegment(centerX, centerY, radiusLarge, 615d, Math.min(endMath, 630d), deepGreen);
+				inSellZone ? deepRed : quadrant14Color);
+		// 第二象限 90°~180°
+		addSweepSegment(centerX, centerY, radiusLarge, 450d, Math.min(endMath, 540d), quadrant23Color);
+		// 第三象限 180°~270°：180°~255° 用象限色，买区 255°~270° 仅在中心线落进买区时深绿
+		addSweepSegment(centerX, centerY, radiusLarge, 540d, Math.min(endMath, 615d), quadrant23Color);
+		addSweepSegment(centerX, centerY, radiusLarge, 615d, Math.min(endMath, 630d),
+				inBuyZone ? deepGreen : quadrant23Color);
 	}
 
 	/**

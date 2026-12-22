@@ -79,6 +79,10 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	ArrayMap<Integer, CombinedChart> mCombinedChartMap = new ArrayMap<>();
 	// 保存各图表缩放/平移状态，key 为「周期索引*2 + 主/副」，与列表位置解耦
 	ArrayMap<Integer, Matrix> mChartViewPortMap = new ArrayMap<>();
+	// 记录已完成视口恢复的图表：同一次后台刷新会连续多次回调 loader，
+	// 新建但尚未恢复的图表矩阵仍是初始全图，不能用来覆盖已保存的视口
+	ArrayMap<Integer, CombinedChart> mRestoredChartMap = new ArrayMap<>();
+	boolean mRestoreListScrollPending = false;
 	ChartSyncHelper mChartSyncHelper = new ChartSyncHelper();
 	private int mCurrentSwitchActionIndex = 0;
 
@@ -148,7 +152,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	protected void onNewIntent(Intent intent) {
 		super.onNewIntent(intent);
 
-		mChartViewPortMap.clear();
+		clearChartViewPort();
 		onNewIntent();
 		initListView();
 		restartLoader();
@@ -255,7 +259,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		super.onResume();
 
 		// 重新进入页面时丢弃已保存的视口，按全图显示
-		mChartViewPortMap.clear();
+		clearChartViewPort();
 		onNewIntent();
 		initListView();
 		updateStockDataChartItemList();
@@ -557,6 +561,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			stockDataChart.setSubChartData();
 
 			saveChartViewPort();
+			preserveListScrollPosition();
 			mStockDataChartArrayAdapter.notifyDataSetChanged();
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -575,12 +580,20 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		}
 	}
 
-	void saveChartViewPort() {
+	void clearChartViewPort() {
 		mChartViewPortMap.clear();
+		mRestoredChartMap.clear();
+	}
+
+	void saveChartViewPort() {
+		// 不清空 mChartViewPortMap：restartLoader 会连续触发多次 onLoaderReset/onLoadFinished，
+		// 期间 getView 已创建新图表但 pre-draw 尚未恢复视口（矩阵仍是初始全图），
+		// 若直接清空并覆盖，就会把用户之前的缩放/平移状态冲掉。
 		for (int i = 0; i < mCombinedChartMap.size(); i++) {
+			int key = mCombinedChartMap.keyAt(i);
 			CombinedChart chart = mCombinedChartMap.valueAt(i);
-			if (chart != null) {
-				mChartViewPortMap.put(mCombinedChartMap.keyAt(i),
+			if (chart != null && mRestoredChartMap.get(key) == chart) {
+				mChartViewPortMap.put(key,
 						new Matrix(chart.getViewPortHandler().getMatrixTouch()));
 			}
 		}
@@ -589,6 +602,10 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	void restoreChartViewPort(int key, CombinedChart chart) {
 		final Matrix viewPort = mChartViewPortMap.get(key);
 		if (viewPort == null || chart == null) {
+			if (chart != null) {
+				// 无历史视口时按全图显示，后续手势缩放/平移后的矩阵可被保存
+				mRestoredChartMap.put(key, chart);
+			}
 			return;
 		}
 		// 用 OnPreDrawListener 在图表测量完成后的第一帧绘制前同步恢复视口：
@@ -599,11 +616,41 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			@Override
 			public boolean onPreDraw() {
 				chart.getViewTreeObserver().removeOnPreDrawListener(this);
+				// 同一帧内可能被后续 notifyDataSetChanged 替换成更新的图表，
+				// 旧图表不再代表当前视口，避免覆盖已恢复的图表记录
+				if (mCombinedChartMap.get(key) != chart) {
+					return true;
+				}
 				if (chart.getWidth() > 0 && chart.getHeight() > 0) {
 					Matrix matrix = chart.getViewPortHandler().getMatrixTouch();
 					matrix.set(viewPort);
 					chart.getViewPortHandler().refresh(matrix, chart, false);
 					chart.invalidate();
+				}
+				mRestoredChartMap.put(key, chart);
+				return true;
+			}
+		});
+	}
+
+	void preserveListScrollPosition() {
+		if (mListView == null || mRestoreListScrollPending
+				|| mListView.getFirstVisiblePosition() <= 0) {
+			return;
+		}
+		final int first = mListView.getFirstVisiblePosition();
+		final View child = mListView.getChildAt(0);
+		final int top = child != null ? child.getTop() : 0;
+		mRestoreListScrollPending = true;
+		// 后台刷新触发 notifyDataSetChanged 后，在下一帧布局完成时检查列表滚动位置；
+		// 若被拉回更靠前的位置则恢复，不干预用户主动向下滚动
+		mListView.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+			@Override
+			public boolean onPreDraw() {
+				mListView.getViewTreeObserver().removeOnPreDrawListener(this);
+				mRestoreListScrollPending = false;
+				if (mListView.getFirstVisiblePosition() < first) {
+					mListView.setSelectionFromTop(first, top);
 				}
 				return true;
 			}
@@ -642,7 +689,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		mStock = mStockList.get(mStockListIndex);
 		// 切换股票后数据完全不同，丢弃旧股票的缩放/平移位置
-		mChartViewPortMap.clear();
+		clearChartViewPort();
 		// 重新解析查看波段：取当前股票的 ViewTerm（TERM_NONE 时由图表回退到 TargetTerm）
 		mViewTerm = mStock.getViewTerm();
 
