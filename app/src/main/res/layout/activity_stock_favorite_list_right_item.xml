@@ -64,6 +64,15 @@
             android:textSize="16sp" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/signal"
+        android:layout_width="@dimen/favorite_list_item_layout_width"
+        android:layout_height="@dimen/favorite_list_item_layout_height"
+        android:gravity="center"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="16sp" />
+
     <ImageView
         android:id="@+id/short_trend"
         android:layout_width="@dimen/favorite_list_item_layout_width"
@@ -105,14 +114,6 @@
         android:layout_height="@dimen/favorite_list_item_layout_height"
         android:layout_weight="1"
         android:scaleType="centerInside" />
-
-    <TextView
-        android:id="@+id/signal"
-        android:layout_width="@dimen/favorite_list_item_layout_width"
-        android:layout_height="@dimen/favorite_list_item_layout_height"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:textSize="18sp" />
 
     <ImageView
         android:id="@+id/month"
