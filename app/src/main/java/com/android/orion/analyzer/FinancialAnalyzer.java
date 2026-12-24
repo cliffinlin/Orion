@@ -245,6 +245,7 @@ public class FinancialAnalyzer {
 		stock.setupPe();
 		stock.setupPb();
 		stock.setupRoi();
+		stock.setupHistoricalGrowthRate(mStockFinancialList);
 		stock.setupDcf();
 	}
 

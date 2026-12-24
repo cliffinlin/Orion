@@ -13,12 +13,14 @@ package com.android.orion.data;
  * </ol>
  *
  * <p>参数口径：FCF 基数取每股经营现金流（OPNCFPS，滚动 12 个月），因数据源未提供资本开支明细，
- * 默认以经营现金流近似自由现金流；g1 沿用可持续增长率 ROE × (1 - 分红率)。
+ * 默认以经营现金流近似自由现金流；g1 采用历史统计平均增长率（上限 15%），无历史统计值时不算估值。
  *
  * <p>提供乐观与悲观两种情景：
  * <ul>
  *   <li>乐观：折现率更低、永续增长率更高、现金流按经营现金流全额计入、增长率全额采用；</li>
- *   <li>悲观：折现率更高、永续增长率更低、现金流按 70% 折算（预留资本开支）、增长率减半。</li>
+ *   <li>悲观：折现率更高、永续增长率更低、现金流按 70% 折算（预留资本开支）、增长率减半；</li>
+ *   <li>分红口径悲观（{@link #pessimisticDividend}）：适用于以可持续分红折现的金融企业，
+ *       分红本身已属保守现金口径，不再重复折算现金流，仅下调增长率与提高折现率。</li>
  * </ul>
  */
 public class DCF {
@@ -35,6 +37,12 @@ public class DCF {
 	public static final double PESSIMISTIC_TERMINAL_GROWTH_RATE = 0.02;
 	public static final double PESSIMISTIC_FCF_RATIO = 0.70;
 	public static final double PESSIMISTIC_GROWTH_FACTOR = 0.50;
+
+	/** 分红型金融企业悲观情景：分红本身已是保守现金口径，不再重复折算自由现金流。 */
+	public static final double PESSIMISTIC_DIVIDEND_DISCOUNT_RATE = 0.10;
+	public static final double PESSIMISTIC_DIVIDEND_TERMINAL_GROWTH_RATE = 0.02;
+	public static final double PESSIMISTIC_DIVIDEND_FCF_RATIO = 1.00;
+	public static final double PESSIMISTIC_DIVIDEND_GROWTH_FACTOR = 0.50;
 
 	private static final double MIN_GROWTH_RATE = -0.50;
 	private static final double MAX_GROWTH_RATE = 0.30;
@@ -81,8 +89,28 @@ public class DCF {
 	public static DCF pessimistic(double baseFreeCashFlowPerShare, double sustainableGrowthRate,
 			double currentPrice) {
 		return calculate(baseFreeCashFlowPerShare * PESSIMISTIC_FCF_RATIO,
-				sustainableGrowthRate * PESSIMISTIC_GROWTH_FACTOR, currentPrice,
+				pessimisticGrowth(sustainableGrowthRate, PESSIMISTIC_GROWTH_FACTOR), currentPrice,
 				PESSIMISTIC_DISCOUNT_RATE, PESSIMISTIC_TERMINAL_GROWTH_RATE, DEFAULT_PROJECTION_YEARS);
+	}
+
+	/** 分红口径悲观情景估值：适用于以可持续分红折现的金融企业，只下调增长率与提高折现率。 */
+	public static DCF pessimisticDividend(double dividendPerShare, double sustainableGrowthRate,
+			double currentPrice) {
+		return calculate(dividendPerShare * PESSIMISTIC_DIVIDEND_FCF_RATIO,
+				pessimisticGrowth(sustainableGrowthRate, PESSIMISTIC_DIVIDEND_GROWTH_FACTOR),
+				currentPrice,
+				PESSIMISTIC_DIVIDEND_DISCOUNT_RATE, PESSIMISTIC_DIVIDEND_TERMINAL_GROWTH_RATE,
+				DEFAULT_PROJECTION_YEARS);
+	}
+
+	/**
+	 * 悲观情景增长率调整：正增长率按系数下调表示增长放缓；负增长率按系数放大表示加速衰减，
+	 * 避免亏损企业因负增长率被减半而出现「悲观估值高于乐观估值」的倒挂。
+	 */
+	private static double pessimisticGrowth(double sustainableGrowthRate, double factor) {
+		return sustainableGrowthRate >= 0
+				? sustainableGrowthRate * factor
+				: sustainableGrowthRate / factor;
 	}
 
 	/**

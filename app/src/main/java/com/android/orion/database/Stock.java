@@ -101,6 +101,8 @@ public class Stock extends DatabaseTable {
 	private double mBookValuePerShare;
 	private double mCashFlowPerShare;
 	private double mCashFlowPerShareInYear;
+	private double mHistoricalGrowthRate;
+	private boolean mHasHistoricalGrowthRate;
 	private double mNetProfitPerShare;
 	private double mNetProfitPerShareInYear;
 	private double mRate;
@@ -193,6 +195,8 @@ public class Stock extends DatabaseTable {
 		mBookValuePerShare = 0;
 		mCashFlowPerShare = 0;
 		mCashFlowPerShareInYear = 0;
+		mHistoricalGrowthRate = 0;
+		mHasHistoricalGrowthRate = false;
 		mNetProfitPerShare = 0;
 		mNetProfitPerShareInYear = 0;
 		mRate = 0;
@@ -1986,9 +1990,66 @@ public class Stock extends DatabaseTable {
 		mRoi = Utility.Round2(mRoe * (mNetProfitPerShareInYear / mPrice) * (mNetProfitInYear / mMainBusinessIncomeInYear) * mRate * mYieldInYear * ROI_COEFFICIENT);
 	}
 
+	// 高杠杆金融企业（银行/保险等）的识别阈值
+	private static final double FINANCIAL_DEBT_RATIO_THRESHOLD = 80;
+	private static final double FINANCIAL_NET_MARGIN_THRESHOLD = 0.30;
+	// 增长率上限：历史统计平均值超过上限时按上限计算，否则按历史统计值计算
+	private static final double MAX_GROWTH_RATE = 0.15;
+	// 低利率时代股息率触及该水平会吸引收息资金买入，构成金融股悲观估值的股息率下限
+	private static final double FINANCIAL_DIVIDEND_YIELD_FLOOR = 0.06;
+
+	// 历史平均增长率统计口径：近 N 个年报的 TTM 每股收益同比倍数（几何平均）
+	private static final int HISTORICAL_GROWTH_YEARS = 10;
+
+	/**
+	 * 统计近 10 年年报的每股净利润同比复合增长率，作为所有企业 DCF 的增长锚，上限 15%。
+	 * 无有效年报同比数据时置 mHasHistoricalGrowthRate = false，setupDcf 不计算估值。
+	 */
+	public void setupHistoricalGrowthRate(ArrayList<StockFinancial> stockFinancialList) {
+		mHistoricalGrowthRate = 0;
+		mHasHistoricalGrowthRate = false;
+		if (stockFinancialList == null || stockFinancialList.isEmpty()) {
+			return;
+		}
+
+		double product = 1;
+		int count = 0;
+		for (int i = 0; i < stockFinancialList.size() && count < HISTORICAL_GROWTH_YEARS; i++) {
+			StockFinancial stockFinancial = stockFinancialList.get(i);
+			if (stockFinancial == null || stockFinancial.getDate() == null
+					|| !stockFinancial.getDate().contains("12-31")) {
+				continue;
+			}
+			double rate = stockFinancial.getRate();
+			if (rate <= 0) {
+				continue;
+			}
+			product *= rate;
+			count++;
+		}
+
+		if (count > 0) {
+			mHistoricalGrowthRate = Math.min(MAX_GROWTH_RATE,
+					Math.pow(product, 1.0 / count) - 1);
+			mHasHistoricalGrowthRate = true;
+		}
+	}
+
+	/**
+	 * 高杠杆金融企业的经营现金流包含存贷款及投资资产变动，不能等同于可自由分配现金流，
+	 * 故以净利润率与资产负债率识别，改按可持续分红能力（EPS × 分红率）折现。
+	 */
+	private boolean isFinancialEnterprise() {
+		if (mMainBusinessIncomeInYear <= 0 || mNetProfitPerShareInYear <= 0) {
+			return false;
+		}
+		return mDebtToNetAssetsRatio >= FINANCIAL_DEBT_RATIO_THRESHOLD
+				&& (mNetProfitInYear / mMainBusinessIncomeInYear) >= FINANCIAL_NET_MARGIN_THRESHOLD;
+	}
+
 	/** 以 TTM 每股经营现金流为自由现金流基数，计算乐观与悲观两种 DCF 每股内在价值。 */
 	public void setupDcf() {
-		if (mPrice <= 0) {
+		if (mPrice <= 0 || !mHasHistoricalGrowthRate) {
 			mDcfOptimistic = 0;
 			mDcfPessimistic = 0;
 			return;
@@ -2002,12 +2063,28 @@ public class Stock extends DatabaseTable {
 			freeCashFlowPerShare = mNetProfitPerShareInYear;
 		}
 
-		double growthRate = (mRoe / 100) * (1 - mDividendRatioInYear / 100);
+		// 所有企业统一采用实际统计的历史平均增长率，超过 15% 只按 15% 计算
+		double growthRate = Math.min(mHistoricalGrowthRate, MAX_GROWTH_RATE);
+
+		boolean financial = isFinancialEnterprise();
+		if (financial) {
+			double dividendPerShare = mNetProfitPerShareInYear * mDividendRatioInYear / 100;
+			if (dividendPerShare > 0) {
+				freeCashFlowPerShare = dividendPerShare;
+			}
+		}
 
 		mDcfOptimistic = Utility.Round2(
 				DCF.optimistic(freeCashFlowPerShare, growthRate, mPrice).getIntrinsicValue());
-		mDcfPessimistic = Utility.Round2(
-				DCF.pessimistic(freeCashFlowPerShare, growthRate, mPrice).getIntrinsicValue());
+		double pessimisticValue = Utility.Round2((financial
+				? DCF.pessimisticDividend(freeCashFlowPerShare, growthRate, mPrice)
+				: DCF.pessimistic(freeCashFlowPerShare, growthRate, mPrice)).getIntrinsicValue());
+		if (financial && freeCashFlowPerShare > 0) {
+			// 悲观估值不低于 6% 股息率对应的收息资金托底价
+			pessimisticValue = Math.max(pessimisticValue,
+					Utility.Round2(freeCashFlowPerShare / FINANCIAL_DIVIDEND_YIELD_FLOOR));
+		}
+		mDcfPessimistic = pessimisticValue;
 	}
 
 	public String getSeUrl() {
