@@ -88,8 +88,8 @@
     <string name="id">ID</string>
     <string name="intercept">Intercept</string>
     <string name="interval">Interval</string>
-    <string name="ir">IR</string>
-    <string name="irr">IRR</string>
+    <string name="dcf_optimistic">DCFH</string>
+    <string name="dcf_pessimistic">DCFL</string>
     <string name="key_book_value_per_share_diluted">key_book_value_per_share_diluted</string>
     <string name="key_cash_flow_per_share">key_cash_flow_per_share</string>
     <string name="key_deadline_date">key_deadline_date</string>

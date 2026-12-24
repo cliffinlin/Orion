@@ -5,7 +5,7 @@ import android.database.Cursor;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 
-import com.android.orion.data.IRR;
+import com.android.orion.data.DCF;
 import com.android.orion.data.Period;
 import com.android.orion.data.Radar;
 import com.android.orion.constant.Constant;
@@ -76,8 +76,8 @@ public class Stock extends DatabaseTable {
 	private double mValue;
 
 	private double mRoi;
-	private double mIR;
-	private double mIRR;
+	private double mDcfOptimistic;
+	private double mDcfPessimistic;
 	private double mRoe;
 	private double mPe;
 	private double mPb;
@@ -100,6 +100,7 @@ public class Stock extends DatabaseTable {
 	private double mDebtToNetAssetsRatio;
 	private double mBookValuePerShare;
 	private double mCashFlowPerShare;
+	private double mCashFlowPerShareInYear;
 	private double mNetProfitPerShare;
 	private double mNetProfitPerShareInYear;
 	private double mRate;
@@ -171,8 +172,8 @@ public class Stock extends DatabaseTable {
 		mValue = 0;
 
 		mRoi = 0;
-		mIR = 0;
-		mIRR = 0;
+		mDcfOptimistic = 0;
+		mDcfPessimistic = 0;
 		mRoe = 0;
 		mPe = 0;
 		mPb = 0;
@@ -191,6 +192,7 @@ public class Stock extends DatabaseTable {
 		mDebtToNetAssetsRatio = 0;
 		mBookValuePerShare = 0;
 		mCashFlowPerShare = 0;
+		mCashFlowPerShareInYear = 0;
 		mNetProfitPerShare = 0;
 		mNetProfitPerShareInYear = 0;
 		mRate = 0;
@@ -242,8 +244,8 @@ public class Stock extends DatabaseTable {
 		contentValues.put(DatabaseContract.COLUMN_TREND, getTrendString());
 
 		contentValues.put(DatabaseContract.COLUMN_ROI, mRoi);
-		contentValues.put(DatabaseContract.COLUMN_IR, mIR);
-		contentValues.put(DatabaseContract.COLUMN_IRR, mIRR);
+		contentValues.put(DatabaseContract.COLUMN_DCF_OPTIMISTIC, mDcfOptimistic);
+		contentValues.put(DatabaseContract.COLUMN_DCF_PESSIMISTIC, mDcfPessimistic);
 		contentValues.put(DatabaseContract.COLUMN_ROE, mRoe);
 		contentValues.put(DatabaseContract.COLUMN_PE, mPe);
 		contentValues.put(DatabaseContract.COLUMN_PB, mPb);
@@ -369,8 +371,8 @@ public class Stock extends DatabaseTable {
 		setViewTerm(stock.mViewTerm);
 
 		setRoi(stock.mRoi);
-		setIR(stock.mIR);
-		setIRR(stock.mIRR);
+		setDcfOptimistic(stock.mDcfOptimistic);
+		setDcfPessimistic(stock.mDcfPessimistic);
 		setRoe(stock.mRoe);
 		setPe(stock.mPe);
 		setPb(stock.mPb);
@@ -453,8 +455,8 @@ public class Stock extends DatabaseTable {
 		setViewTerm(cursor);
 
 		setRoi(cursor);
-		setIR(cursor);
-		setIRR(cursor);
+		setDcfOptimistic(cursor);
+		setDcfPessimistic(cursor);
 		setRoe(cursor);
 		setPe(cursor);
 		setPb(cursor);
@@ -1090,38 +1092,38 @@ public class Stock extends DatabaseTable {
 				.getColumnIndexOrThrow(DatabaseContract.COLUMN_ROI)));
 	}
 
-	public double getIR() {
-		return mIR;
+	public double getDcfOptimistic() {
+		return mDcfOptimistic;
 	}
 
-	public void setIR(double ir) {
-		mIR = ir;
+	public void setDcfOptimistic(double dcfOptimistic) {
+		mDcfOptimistic = dcfOptimistic;
 	}
 
-	void setIR(Cursor cursor) {
+	void setDcfOptimistic(Cursor cursor) {
 		if (cursor == null || cursor.isClosed()) {
 			return;
 		}
 
-		setIR(cursor.getDouble(cursor
-				.getColumnIndexOrThrow(DatabaseContract.COLUMN_IR)));
+		setDcfOptimistic(cursor.getDouble(cursor
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DCF_OPTIMISTIC)));
 	}
 
-	public double getIRR() {
-		return mIRR;
+	public double getDcfPessimistic() {
+		return mDcfPessimistic;
 	}
 
-	public void setIRR(double irr) {
-		mIRR = irr;
+	public void setDcfPessimistic(double dcfPessimistic) {
+		mDcfPessimistic = dcfPessimistic;
 	}
 
-	void setIRR(Cursor cursor) {
+	void setDcfPessimistic(Cursor cursor) {
 		if (cursor == null || cursor.isClosed()) {
 			return;
 		}
 
-		setIRR(cursor.getDouble(cursor
-				.getColumnIndexOrThrow(DatabaseContract.COLUMN_IRR)));
+		setDcfPessimistic(cursor.getDouble(cursor
+				.getColumnIndexOrThrow(DatabaseContract.COLUMN_DCF_PESSIMISTIC)));
 	}
 
 	public double getRoe() {
@@ -1816,6 +1818,40 @@ public class Stock extends DatabaseTable {
 		mNetProfitPerShareInYear = Utility.Round2(mNetProfitPerShareInYear);
 	}
 
+	/**
+	 * 由滚动四个季度推导 TTM 每股经营现金流（OPNCFPS），作为 DCF 的自由现金流基数。
+	 * 财报现金流量表为年初至今累计值，需按季度做差；一季报直接取当期值。
+	 */
+	public void setupCashFlowPerShareInYear(ArrayList<StockFinancial> stockFinancialList) {
+		mCashFlowPerShareInYear = mCashFlowPerShare;
+
+		if ((stockFinancialList == null)
+				|| (stockFinancialList.size() < Constant.SEASONS_IN_A_YEAR + 1)) {
+			return;
+		}
+
+		double cashFlowPerShareInYear = 0;
+		for (int i = 0; i < Constant.SEASONS_IN_A_YEAR; i++) {
+			StockFinancial current = stockFinancialList.get(i);
+			StockFinancial prev = stockFinancialList.get(i + 1);
+
+			if (current == null || prev == null) {
+				return;
+			}
+
+			if (current.getDate().contains("03-31")) {
+				cashFlowPerShareInYear += current.getCashFlowPerShare();
+			} else {
+				cashFlowPerShareInYear += current.getCashFlowPerShare()
+						- prev.getCashFlowPerShare();
+			}
+		}
+
+		if (cashFlowPerShareInYear > 0) {
+			mCashFlowPerShareInYear = Utility.Round2(cashFlowPerShareInYear);
+		}
+	}
+
 	public void setupRate(
 			ArrayList<StockFinancial> stockFinancialList) {
 		double netProfitPerShare = 0;
@@ -1950,16 +1986,28 @@ public class Stock extends DatabaseTable {
 		mRoi = Utility.Round2(mRoe * (mNetProfitPerShareInYear / mPrice) * (mNetProfitInYear / mMainBusinessIncomeInYear) * mRate * mYieldInYear * ROI_COEFFICIENT);
 	}
 
-	public void setupIRR() {
-		if (mPe == 0 || mRoe == 0 || mPrice == 0) {
-			mIR = 0;
-			mIRR = 0;
+	/** 以 TTM 每股经营现金流为自由现金流基数，计算乐观与悲观两种 DCF 每股内在价值。 */
+	public void setupDcf() {
+		if (mPrice <= 0) {
+			mDcfOptimistic = 0;
+			mDcfPessimistic = 0;
 			return;
 		}
 
-		IRR.calculate(mPe, mRoe / 100, mDividendRatioInYear / 100, mPrice);
-		mIR = Utility.Round2(IRR.getIR());
-		mIRR = Utility.Round2(100 * IRR.getIRR());
+		double freeCashFlowPerShare = mCashFlowPerShareInYear;
+		if (freeCashFlowPerShare <= 0) {
+			freeCashFlowPerShare = mCashFlowPerShare;
+		}
+		if (freeCashFlowPerShare <= 0) {
+			freeCashFlowPerShare = mNetProfitPerShareInYear;
+		}
+
+		double growthRate = (mRoe / 100) * (1 - mDividendRatioInYear / 100);
+
+		mDcfOptimistic = Utility.Round2(
+				DCF.optimistic(freeCashFlowPerShare, growthRate, mPrice).getIntrinsicValue());
+		mDcfPessimistic = Utility.Round2(
+				DCF.pessimistic(freeCashFlowPerShare, growthRate, mPrice).getIntrinsicValue());
 	}
 
 	public String getSeUrl() {

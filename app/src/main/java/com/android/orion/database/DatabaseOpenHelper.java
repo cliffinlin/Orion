@@ -13,57 +13,42 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 
 	@Override
 	public void onCreate(SQLiteDatabase db) {
-		if (db == null) {
-			return;
-		}
-		try {
-			db.beginTransaction();
-			db.execSQL(DatabaseContract.Stock.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockData.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockRadar.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockTrend.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockDeal.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockFinancial.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockBonus.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockShare.CREATE_TABLE);
-			db.execSQL(DatabaseContract.TDXData.CREATE_TABLE);
-			db.execSQL(DatabaseContract.StockData.CREATE_UNIQUE_INDEX);
-			db.setTransactionSuccessful();
-		} catch (Exception e) {
-			e.printStackTrace();
-		} finally {
-			db.endTransaction();
-		}
+		createAllTables(db);
 	}
 
 	@Override
 	public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-		if (db == null) {
-			return;
-		}
-
-		try {
-			db.beginTransaction();
-			db.execSQL(DatabaseContract.Stock.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockData.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockRadar.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockTrend.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockDeal.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockFinancial.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockBonus.DELETE_TABLE);
-			db.execSQL(DatabaseContract.StockShare.DELETE_TABLE);
-			db.execSQL(DatabaseContract.TDXData.DELETE_TABLE);
-			db.setTransactionSuccessful();
-			onCreate(db);
-		} catch (Exception e) {
-			e.printStackTrace();
-		} finally {
-			db.endTransaction();
-		}
+		dropAllTables(db);
+		createAllTables(db);
 	}
 
 	@Override
 	public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-		onUpgrade(db, oldVersion, newVersion);
+		// 版本回退时不清空数据
+	}
+
+	private void createAllTables(SQLiteDatabase db) {
+		db.execSQL(DatabaseContract.Stock.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockData.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockRadar.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockTrend.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockDeal.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockFinancial.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockBonus.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockShare.CREATE_TABLE);
+		db.execSQL(DatabaseContract.TDXData.CREATE_TABLE);
+		db.execSQL(DatabaseContract.StockData.CREATE_UNIQUE_INDEX);
+	}
+
+	private void dropAllTables(SQLiteDatabase db) {
+		db.execSQL(DatabaseContract.Stock.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockData.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockRadar.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockTrend.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockDeal.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockFinancial.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockBonus.DELETE_TABLE);
+		db.execSQL(DatabaseContract.StockShare.DELETE_TABLE);
+		db.execSQL(DatabaseContract.TDXData.DELETE_TABLE);
 	}
 }

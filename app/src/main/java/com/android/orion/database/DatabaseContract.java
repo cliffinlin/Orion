@@ -12,7 +12,7 @@ public class DatabaseContract {
 
 	public static final long INVALID_ID = 0;
 
-	public static final int DATABASE_VERSION = 5;
+	public static final int DATABASE_VERSION = 7;
 	public static final String DATABASE_NAME = "orion";
 	public static final String DATABASE_EXT = ".db";
 	public static final String DATABASE_FILE_NAME = DATABASE_NAME + DATABASE_EXT;
@@ -92,8 +92,8 @@ public class DatabaseContract {
 	public static final String COLUMN_MARKET_VALUE = "market_value";
 	public static final String COLUMN_RATE = "rate";
 	public static final String COLUMN_ROI = "roi";
-	public static final String COLUMN_IR = "ir";
-	public static final String COLUMN_IRR = "irr";
+	public static final String COLUMN_DCF_OPTIMISTIC = "dcf_optimistic";
+	public static final String COLUMN_DCF_PESSIMISTIC = "dcf_pessimistic";
 	public static final String COLUMN_ROE = "roe";
 	public static final String COLUMN_PE = "pe";
 	public static final String COLUMN_PB = "pb";
@@ -326,7 +326,8 @@ public class DatabaseContract {
 				COLUMN_MIN60_THUMBNAIL, COLUMN_MIN30_THUMBNAIL, COLUMN_MIN15_THUMBNAIL, COLUMN_MIN5_THUMBNAIL,
 				COLUMN_SHORT_LEVEL, COLUMN_MEDIUM_LEVEL, COLUMN_LONG_LEVEL, COLUMN_TREND, COLUMN_SIGNAL, COLUMN_TEE, COLUMN_HEDGEABLE,
 				COLUMN_FLAG, COLUMN_TARGET_TERM, COLUMN_VIEW_TERM,
-				COLUMN_ROI, COLUMN_IR, COLUMN_IRR, COLUMN_ROE, COLUMN_PE, COLUMN_PB,
+				COLUMN_ROI, COLUMN_DCF_OPTIMISTIC, COLUMN_DCF_PESSIMISTIC,
+				COLUMN_ROE, COLUMN_PE, COLUMN_PB,
 				COLUMN_LOCKED, COLUMN_QUOTA, COLUMN_TRADING, COLUMN_HOLD, COLUMN_PROFIT, COLUMN_BONUS, COLUMN_BONUS_IN_YEAR, COLUMN_VALUATION, COLUMN_COST,
 				COLUMN_SHARE, COLUMN_MARKET_VALUE,
 				COLUMN_MAIN_BUSINESS_INCOME, COLUMN_MAIN_BUSINESS_INCOME_IN_YEAR,
@@ -385,8 +386,8 @@ public class DatabaseContract {
 				+ COLUMN_TARGET_TERM + INTEGER_TYPE + COMMA_SEP
 				+ COLUMN_VIEW_TERM + INTEGER_TYPE + COMMA_SEP
 				+ COLUMN_ROI + DOUBLE_TYPE + COMMA_SEP
-				+ COLUMN_IR + DOUBLE_TYPE + COMMA_SEP
-				+ COLUMN_IRR + DOUBLE_TYPE + COMMA_SEP
+				+ COLUMN_DCF_OPTIMISTIC + DOUBLE_TYPE + COMMA_SEP
+				+ COLUMN_DCF_PESSIMISTIC + DOUBLE_TYPE + COMMA_SEP
 				+ COLUMN_ROE + DOUBLE_TYPE + COMMA_SEP
 				+ COLUMN_PE + DOUBLE_TYPE + COMMA_SEP
 				+ COLUMN_PB + DOUBLE_TYPE + COMMA_SEP

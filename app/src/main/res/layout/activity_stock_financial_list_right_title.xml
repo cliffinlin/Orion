@@ -59,21 +59,21 @@
         android:textSize="18sp" />
 
     <TextView
-        android:id="@+id/ir"
+        android:id="@+id/dcf_optimistic"
         android:layout_width="80dp"
         android:layout_height="40dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="@string/ir"
+        android:text="@string/dcf_optimistic"
         android:textSize="18sp" />
 
     <TextView
-        android:id="@+id/irr"
+        android:id="@+id/dcf_pessimistic"
         android:layout_width="80dp"
         android:layout_height="40dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="@string/irr"
+        android:text="@string/dcf_pessimistic"
         android:textSize="18sp" />
 
     <TextView

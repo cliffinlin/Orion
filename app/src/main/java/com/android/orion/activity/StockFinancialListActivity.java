@@ -50,8 +50,8 @@ public class StockFinancialListActivity extends ListActivity implements
 	TextView mTextViewPrice = null;
 	TextView mTextViewNet = null;
 	TextView mTextViewRoi = null;
-	TextView mTextViewIR = null;
-	TextView mTextViewIRR = null;
+	TextView mTextViewDcfOptimistic = null;
+	TextView mTextViewDcfPessimistic = null;
 	TextView mTextViewRoe = null;
 	TextView mTextViewPE = null;
 	TextView mTextViewPB = null;
@@ -186,11 +186,11 @@ public class StockFinancialListActivity extends ListActivity implements
 			case R.id.roi:
 				mSortOrderColumn = DatabaseContract.COLUMN_ROI;
 				break;
-			case R.id.ir:
-				mSortOrderColumn = DatabaseContract.COLUMN_IR;
+			case R.id.dcf_optimistic:
+				mSortOrderColumn = DatabaseContract.COLUMN_DCF_OPTIMISTIC;
 				break;
-			case R.id.irr:
-				mSortOrderColumn = DatabaseContract.COLUMN_IRR;
+			case R.id.dcf_pessimistic:
+				mSortOrderColumn = DatabaseContract.COLUMN_DCF_PESSIMISTIC;
 				break;
 			case R.id.roe:
 				mSortOrderColumn = DatabaseContract.COLUMN_ROE;
@@ -313,8 +313,8 @@ public class StockFinancialListActivity extends ListActivity implements
 		setHeaderTextColor(mTextViewPrice, mHeaderTextDefaultColor);
 		setHeaderTextColor(mTextViewNet, mHeaderTextDefaultColor);
 		setHeaderTextColor(mTextViewRoi, mHeaderTextDefaultColor);
-		setHeaderTextColor(mTextViewIR, mHeaderTextDefaultColor);
-		setHeaderTextColor(mTextViewIRR, mHeaderTextDefaultColor);
+		setHeaderTextColor(mTextViewDcfOptimistic, mHeaderTextDefaultColor);
+		setHeaderTextColor(mTextViewDcfPessimistic, mHeaderTextDefaultColor);
 		setHeaderTextColor(mTextViewRoe, mHeaderTextDefaultColor);
 		setHeaderTextColor(mTextViewPE, mHeaderTextDefaultColor);
 		setHeaderTextColor(mTextViewPB, mHeaderTextDefaultColor);
@@ -381,14 +381,14 @@ public class StockFinancialListActivity extends ListActivity implements
 			mTextViewRoi.setOnClickListener(this);
 		}
 
-		mTextViewIR = findViewById(R.id.ir);
-		if (mTextViewIR != null) {
-			mTextViewIR.setOnClickListener(this);
+		mTextViewDcfOptimistic = findViewById(R.id.dcf_optimistic);
+		if (mTextViewDcfOptimistic != null) {
+			mTextViewDcfOptimistic.setOnClickListener(this);
 		}
 
-		mTextViewIRR = findViewById(R.id.irr);
-		if (mTextViewIRR != null) {
-			mTextViewIRR.setOnClickListener(this);
+		mTextViewDcfPessimistic = findViewById(R.id.dcf_pessimistic);
+		if (mTextViewDcfPessimistic != null) {
+			mTextViewDcfPessimistic.setOnClickListener(this);
 		}
 
 		mTextViewRoe = findViewById(R.id.roe);
@@ -544,10 +544,10 @@ public class StockFinancialListActivity extends ListActivity implements
 			setHeaderTextColor(mTextViewNet, mHeaderTextHighlightColor);
 		} else if (mSortOrder.contains(DatabaseContract.COLUMN_ROI)) {
 			setHeaderTextColor(mTextViewRoi, mHeaderTextHighlightColor);
-		} else if (mSortOrder.contains(DatabaseContract.COLUMN_IR)) {
-			setHeaderTextColor(mTextViewIR, mHeaderTextHighlightColor);
-		} else if (mSortOrder.contains(DatabaseContract.COLUMN_IRR)) {
-			setHeaderTextColor(mTextViewIRR, mHeaderTextHighlightColor);
+		} else if (mSortOrder.contains(DatabaseContract.COLUMN_DCF_PESSIMISTIC)) {
+			setHeaderTextColor(mTextViewDcfPessimistic, mHeaderTextHighlightColor);
+		} else if (mSortOrder.contains(DatabaseContract.COLUMN_DCF_OPTIMISTIC)) {
+			setHeaderTextColor(mTextViewDcfOptimistic, mHeaderTextHighlightColor);
 		} else if (mSortOrder.contains(DatabaseContract.COLUMN_ROE)) {
 			setHeaderTextColor(mTextViewRoe, mHeaderTextHighlightColor);
 		} else if (mSortOrder.contains(DatabaseContract.COLUMN_PE)) {
@@ -628,8 +628,8 @@ public class StockFinancialListActivity extends ListActivity implements
 				DatabaseContract.COLUMN_PRICE,
 				DatabaseContract.COLUMN_NET,
 				DatabaseContract.COLUMN_ROI,
-				DatabaseContract.COLUMN_IR,
-				DatabaseContract.COLUMN_IRR,
+				DatabaseContract.COLUMN_DCF_OPTIMISTIC,
+				DatabaseContract.COLUMN_DCF_PESSIMISTIC,
 				DatabaseContract.COLUMN_ROE,
 				DatabaseContract.COLUMN_PE,
 				DatabaseContract.COLUMN_PB,
@@ -663,8 +663,8 @@ public class StockFinancialListActivity extends ListActivity implements
 				R.id.price,
 				R.id.net,
 				R.id.roi,
-				R.id.ir,
-				R.id.irr,
+				R.id.dcf_optimistic,
+				R.id.dcf_pessimistic,
 				R.id.roe,
 				R.id.pe,
 				R.id.pb,

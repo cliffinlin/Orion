@@ -233,6 +233,7 @@ public class FinancialAnalyzer {
 		stock.setMainBusinessIncome(stockFinancial.getMainBusinessIncome());
 		stock.setNetProfit(stockFinancial.getNetProfit());
 		stock.setCashFlowPerShare(stockFinancial.getCashFlowPerShare());
+		stock.setupCashFlowPerShareInYear(mStockFinancialList);
 
 		stock.setupMarketValue();
 		stock.setupNetProfitPerShare();
@@ -244,7 +245,7 @@ public class FinancialAnalyzer {
 		stock.setupPe();
 		stock.setupPb();
 		stock.setupRoi();
-		stock.setupIRR();
+		stock.setupDcf();
 	}
 
 	public void setupStockBonus(Stock stock) {
