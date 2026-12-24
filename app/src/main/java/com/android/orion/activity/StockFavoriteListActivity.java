@@ -825,8 +825,6 @@ public class StockFavoriteListActivity extends ListActivity implements
             return;
         }
 
-        // 点击缩略图设置该股票的查看波段（短线看短线、中线看中线、长线看长线），
-        // 持久化到该股票的 ViewTerm 供图表页读取；不切换 Target 波段，也不传 extra。
         mStock.setId(stockId);
         mStockDatabaseManager.getStockById(mStock);
         if (mStock.getViewTerm() != bandTerm) {
@@ -1115,9 +1113,6 @@ public class StockFavoriteListActivity extends ListActivity implements
                 } else if (DatabaseContract.COLUMN_SIGNAL.equals(columnName)) {
                     double value = cursor.getDouble(columnIndex);
                     textView.setText(String.valueOf(value));
-                    // signal 为目标雷达点质心角度（度，[0,360)，0°沿+x、逆时针为正）。
-                    // 第一/第四象限(cos>0)为上升期显示红色，第二/第三象限(cos<0)为下降期显示绿色。
-                    // value==0 是非 Target 股票的“无信号”状态，保持灰色。
                     if (value == 0) {
                         textView.setTextColor(Color.GRAY);
                     } else {

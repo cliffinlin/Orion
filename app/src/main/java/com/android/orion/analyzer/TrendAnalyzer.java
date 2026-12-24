@@ -766,8 +766,6 @@ public class TrendAnalyzer {
 		mCircleConfigList.clear();
 		mSectorConfigList.clear();
 
-		// 只有 TargetTerm 的雷达缩略图使用彩色：十字线与大小圆为红色，扫描扇形按角度分色；
-		// 其余波段整体使用灰黑色。
 		int targetTerm = mStock.getTargetTerm();
 		boolean activeTerm = term == targetTerm && term != StockTrend.TERM_NONE;
 		int color = activeTerm ? Color.RED : Color.DKGRAY;
@@ -781,13 +779,11 @@ public class TrendAnalyzer {
 		double ySum = 0;
 		for (String period : Period.PERIODS_R) {
 			if (Setting.getPeriod(period)) {
-				// 短/中/长各档按本档目标点求质心，保证三档射线角度各自独立
 				int targetLevel = mStock.getTargetLevel(period, term);
 				for (int level = StockTrend.LEVEL_DRAW; level < StockTrend.LEVELS.length; level++) {
 					radar = mStock.getRadar(period, level);
 					if (radar != null) {
 						setupRadarPoint(radar, period, level, term, activeTerm);
-						// 按本档 targetLevel 对应的相位点缩略图坐标累加，用于求质心
 						if (level == targetLevel) {
 							float[] xy = computeRadarPointXY(radar);
 							xSum += xy[0];
@@ -809,16 +805,11 @@ public class TrendAnalyzer {
 			centroidY = ySum / signalCount;
 		}
 
-		// Target 股票：从雷达中心过质心画一条射线，颜色、粗细均与坐标轴一致；
-		// 并填充从底部(270°)逆时针到射线之间的扇形，表示已扫过的区域，终点必须止于射线。
-		// 只有 TargetTerm 的扫描区域按角度使用红绿配色，其余波段用灰黑色。
 		if (mStock.hasFlag(Stock.FLAG_TARGET) && hasCentroid) {
 			addCentroidRay(centerX, centerY, (float) centroidX, (float) centroidY, color, strokeWidth);
 			addSweepFill(centerX, centerY, (float) centroidX, (float) centroidY, color, activeTerm);
 		}
 
-		// 非 Target 股票 signal 恒为 0；Target 股票只按 TargetTerm 计算：反算质心相对缩略图中心的角度
-		// （度，[0,360)，0° 沿 +x），其他档调用不再覆盖。
 		if (!mStock.hasFlag(Stock.FLAG_TARGET)) {
 			mStock.setSignal(0);
 		} else if (targetTerm != StockTrend.TERM_NONE && term == targetTerm) {
@@ -834,7 +825,6 @@ public class TrendAnalyzer {
 			mStock.setSignal(signal);
 		}
 
-		// StockRadar 历史记录不受档位限制，每次 thumbnail 调用都写入
 		for (String period : Period.PERIODS) {
 			if (Setting.getPeriod(period)) {
 				mStockDataList = mStock.getStockDataList(period, StockTrend.LEVEL_NONE);
@@ -864,12 +854,12 @@ public class TrendAnalyzer {
 
 		CurveThumbnail thumbnail = new CurveThumbnail(
 				THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, Color.TRANSPARENT,
-				mLineConfigList,      // 折线配置 - 包含径向线
-				mScatterConfigList,   // 散点配置 - 雷达点
-				mCircleConfigList,    // 圆圈配置 - 同心圆
-				mSectorConfigList,    // 扇形配置 - 象限
-				null,                 // 十字标记 - 不需要
-				axisConfig            // 坐标轴配置 - 新的横纵轴
+				mLineConfigList,
+				mScatterConfigList,
+				mCircleConfigList,
+				mSectorConfigList,
+				null,
+				axisConfig
 		);
 
 		byte[] thumbnailBytes = Utility.thumbnailToBytes(thumbnail);
@@ -885,7 +875,6 @@ public class TrendAnalyzer {
 		int color = Color.BLACK;
 		float strokeWidth = THUMBNAIL_STROKE_WIDTH;
 
-		// 周期雷达图不属于短/中/长波段，沿用原有的象限配色
 		setupBaseLines(color, strokeWidth, true);
 
 		Radar radar;
@@ -904,12 +893,12 @@ public class TrendAnalyzer {
 
 		CurveThumbnail thumbnail = new CurveThumbnail(
 				THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, Color.TRANSPARENT,
-				mLineConfigList,      // 折线配置 - 包含径向线
-				mScatterConfigList,   // 散点配置 - 雷达点
-				mCircleConfigList,    // 圆圈配置 - 同心圆
-				mSectorConfigList,    // 扇形配置 - 象限
-				null,                 // 十字标记 - 不需要
-				axisConfig            // 坐标轴配置 - 新的横纵轴
+				mLineConfigList,
+				mScatterConfigList,
+				mCircleConfigList,
+				mSectorConfigList,
+				null,
+				axisConfig
 		);
 		mStock.setPeriodThumbnail(period, Utility.thumbnailToBytes(thumbnail));
 	}
@@ -917,15 +906,14 @@ public class TrendAnalyzer {
 	private void setupBaseLines(int color, float strokeWidth, boolean activeTerm) {
 		float centerX = (float) THUMBNAIL_SIZE / 2f;
 		float centerY = (float) THUMBNAIL_SIZE / 2f;
-		float radiusSmall = THUMBNAIL_SIZE / 4.5f;  // 小圆半径
-		float radiusLarge = THUMBNAIL_SIZE / 2.5f;  // 大圆半径
+		float radiusSmall = THUMBNAIL_SIZE / 4.5f;
+		float radiusLarge = THUMBNAIL_SIZE / 2.5f;
 
 		int colorQuadrant1 = Color.RED;
 		int colorQuadrant2 = Color.GREEN;
 		int colorQuadrant3 = Color.LTGRAY;
 		int colorQuadrant4 = Color.MAGENTA;
 		if (!activeTerm) {
-			// 非 TargetTerm：象限扇形也统一为灰黑色
 			colorQuadrant1 = Color.DKGRAY;
 			colorQuadrant2 = Color.GRAY;
 			colorQuadrant3 = Color.LTGRAY;
@@ -967,28 +955,24 @@ public class TrendAnalyzer {
 				sweepAngle3 = angle;
 			}
 
-			// 第一象限 - 从90度开始，顺时针扫描
 			mSectorConfigList.add(new CurveThumbnail.SectorConfig(
 					centerX, centerY, radiusSmall,
-					90f, sweepAngle1,  // startAngle从90度开始
+					90f, sweepAngle1,
 					colorQuadrant1, true));
 
-			// 第二象限 - 从180度开始，顺时针扫描
 			mSectorConfigList.add(new CurveThumbnail.SectorConfig(
 					centerX, centerY, radiusSmall,
-					180f, sweepAngle2,  // startAngle从180度开始
+					180f, sweepAngle2,
 					colorQuadrant2, true));
 
-			// 第三象限 - 从270度开始，顺时针扫描
 			mSectorConfigList.add(new CurveThumbnail.SectorConfig(
 					centerX, centerY, radiusSmall,
-					270f, sweepAngle3,  // startAngle从270度开始
+					270f, sweepAngle3,
 					colorQuadrant3, true));
 
-			// 第四象限 - 从0度开始，顺时针扫描
 			mSectorConfigList.add(new CurveThumbnail.SectorConfig(
 					centerX, centerY, radiusSmall,
-					0f, sweepAngle4,  // startAngle从0度开始
+					0f, sweepAngle4,
 					colorQuadrant4, true));
 		}
 
@@ -1000,9 +984,6 @@ public class TrendAnalyzer {
 				radiusLarge, strokeWidth));
 	}
 
-	/**
-	 * 计算雷达点在缩略图上的坐标 (x, y)：以缩略图中心为原点，半径由振幅决定，方向由相位决定。
-	 */
 	private float[] computeRadarPointXY(Radar radar) {
 		float centerX = (float) THUMBNAIL_SIZE / 2f;
 		float centerY = (float) THUMBNAIL_SIZE / 2f;
@@ -1040,7 +1021,6 @@ public class TrendAnalyzer {
 		}
 	}
 
-	// 各分钟周期在缩略图上使用不同方向的目标标记，避免新增周期与已有标记重合。
 	private void addTargetRadialLine(String period, float x, float y, float lineRadius,
 	                                 int color, float strokeWidth) {
 		int angleDegrees = -1;
@@ -1089,8 +1069,6 @@ public class TrendAnalyzer {
 		} else if (TextUtils.equals(period, Period.MONTH)) {
 			color = THUMBNAIL_RADA_COLOR_MONTH;
 		}
-		// 日线及以上级别（日/周/月）在短/中/长三个波段中保持原有颜色，不随非 Target 波段变灰；
-		// 仅分钟线在非 Target 波段沿用灰显
 		if (!activeTerm && Period.isMinutePeriod(period)) {
 			color = Color.DKGRAY;
 		}
@@ -1122,9 +1100,6 @@ public class TrendAnalyzer {
 		));
 	}
 
-	/**
-	 * 从雷达中心出发、过质心点画一条射线，终点落在最外圈圆环上。
-	 */
 	private void addCentroidRay(float centerX, float centerY, float throughX, float throughY,
 	                            int color, float strokeWidth) {
 		float dx = throughX - centerX;
@@ -1143,15 +1118,6 @@ public class TrendAnalyzer {
 		));
 	}
 
-	/**
-	 * 从底部(数学 270°，即三四象限之间)逆时针到质心射线之间的扫描扇形填充（大圆半径），
-	 * 表示信号已扫过的区域。按象限分色：一/四象限红色透明、二/三象限绿色透明；
-	 * 中心线（质心射线）处在买区([255°,270°])/卖区([75°,90°])时，该区小扇形才显示深绿/深红；
-	 * 中心线不在买卖区时，扫过的买卖区段沿用普通象限配色，不显示深色买卖区。
-	 * 其它扫描过的区域：Target 波段的彩色方案由中心线所在区域决定 —— 中心线在买方向([90°,270°])时
-	 * 一/四象限也用绿透明，在卖方向时一/四象限用红透明；二/三象限恒为绿透明。非 Target 波段统一灰显。
-	 * 注意：这是大圆扫描扇形，与 setupBaseLines 中按持仓比例绘制的小圆扇形无关。
-	 */
 	private void addSweepFill(float centerX, float centerY, float throughX, float throughY, int color,
 	                          boolean activeTerm) {
 		float dx = throughX - centerX;
@@ -1159,63 +1125,45 @@ public class TrendAnalyzer {
 		if (dx == 0f && dy == 0f) {
 			return;
 		}
-		// 质心射线的数学角度（0°右，90°上，180°左，270°下，逆时针为正），
-		// 必须与 signal 的计算口径一致（atan2(dy, dx)），否则经 SectorConfig 内部取负后会二次翻转，
-		// 导致扇形终点成为射线的镜像而超出射线。
 		double rayMath = Math.toDegrees(Math.atan2(dy, dx));
 		if (rayMath < 0) {
 			rayMath += 360;
 		}
-		// 从底部 270° 逆时针（数学角递增）到射线的扫过角度
 		double sweep = (rayMath - 270 + 360) % 360;
 		if (sweep <= 0) {
 			return;
 		}
 		float radiusLarge = (float) (THUMBNAIL_SIZE / 2.5f);
-		// 扫描区间展开为数学角 [270°, 270°+sweep]（可超过 360°），按象限/买卖区切段分别着色。
 		double endMath = 270d + sweep;
 
-		int redTransparent = (color & 0x00FFFFFF) | (90 << 24);        // Target 卖方向一/四象限红透明（坐标轴色 + alpha90）
-		int greenTransparent = (Color.GREEN & 0x00FFFFFF) | (90 << 24); // Target 买方向绿透明，同透明度
-		int grayTransparent = (Color.DKGRAY & 0x00FFFFFF) | (90 << 24);  // 非 Target 波段灰显
-		int deepRed = Config.COLOR_DARK_RED;       // 卖区深红
-		int deepGreen = Config.COLOR_DARK_GREEN;   // 买区深绿
+		int redTransparent = (color & 0x00FFFFFF) | (90 << 24);
+		int greenTransparent = (Color.GREEN & 0x00FFFFFF) | (90 << 24);
+		int grayTransparent = (Color.DKGRAY & 0x00FFFFFF) | (90 << 24);
+		int deepRed = Config.COLOR_DARK_RED;
+		int deepGreen = Config.COLOR_DARK_GREEN;
 
-		// 其它扫描过的区域：Target 的彩色方案由中心线所在区域决定 —— 中心线在买方向([90°,270°])时
-		// 一/四象限也用绿透明，在卖方向时用红透明；非 Target 统一灰显。
-		// 买卖区小扇形不受此限，进入时始终按卖红/买绿着色。
 		boolean buySide = rayMath >= 90d && rayMath < 270d;
 		int quadrant14Color = activeTerm ? (buySide ? greenTransparent : redTransparent) : grayTransparent;
 		int quadrant23Color = activeTerm ? greenTransparent : grayTransparent;
 
-		// 中心线只有真正落进买区/卖区时，扫过的对应小区段才显示深绿/深红；
-		// 否则该区段沿用相邻象限的普通配色，不显示买卖区。
 		boolean inSellZone = rayMath >= 75d && rayMath < 90d;
 		boolean inBuyZone = rayMath >= 255d && rayMath < 270d;
 
-		// 第四象限 270°~360°
 		addSweepSegment(centerX, centerY, radiusLarge, 270d, Math.min(endMath, 360d), quadrant14Color);
-		// 第一象限 0°~90°：0°~75° 用象限色，卖区 75°~90° 仅在中心线落进卖区时深红
 		addSweepSegment(centerX, centerY, radiusLarge, 360d, Math.min(endMath, 435d), quadrant14Color);
 		addSweepSegment(centerX, centerY, radiusLarge, 435d, Math.min(endMath, 450d),
 				inSellZone ? deepRed : quadrant14Color);
-		// 第二象限 90°~180°
 		addSweepSegment(centerX, centerY, radiusLarge, 450d, Math.min(endMath, 540d), quadrant23Color);
-		// 第三象限 180°~270°：180°~255° 用象限色，买区 255°~270° 仅在中心线落进买区时深绿
 		addSweepSegment(centerX, centerY, radiusLarge, 540d, Math.min(endMath, 615d), quadrant23Color);
 		addSweepSegment(centerX, centerY, radiusLarge, 615d, Math.min(endMath, 630d),
 				inBuyZone ? deepGreen : quadrant23Color);
 	}
 
-	/**
-	 * 画扫描扇形的一段：数学角 [startMath, endMath]（逆时针递增，单位为度，可超过 360°）。
-	 */
 	private void addSweepSegment(float centerX, float centerY, float radius,
 	                             double startMath, double endMath, int fillColor) {
 		if (endMath <= startMath) {
 			return;
 		}
-		// 数学角递增=逆时针；SectorConfig 的 sweepAngleMath 正数表示顺时针，故取负值。
 		float startAngleMath = (float) (startMath % 360d);
 		float sweepAngleMath = (float) -(endMath - startMath);
 		mSectorConfigList.add(new CurveThumbnail.SectorConfig(

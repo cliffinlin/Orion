@@ -194,7 +194,6 @@ public class BaseActivity extends Activity implements IBackgroundHandler, Analyz
 			}
 		}
 
-		// Android 13+ 需要运行时申请通知权限，否则 notify() 会被系统静默丢弃
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
 					!= PackageManager.PERMISSION_GRANTED) {

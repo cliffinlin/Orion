@@ -150,8 +150,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return datetimeList;
 	}
 
-	// 90 分钟线跨午休连续聚合：11:00 / 14:00 / 15:00，共 3 根/日。
-	// 与新浪 90 分钟线的收线时间保持一致。
 	@NonNull
 	public static ArrayList<String> getDatetimeMin90List() {
 		ArrayList<String> datetimeList = new ArrayList<>();
@@ -161,7 +159,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return datetimeList;
 	}
 
-	// 120 分钟线正好对应上下午各一根，共 2 根/日。
 	@NonNull
 	public static ArrayList<String> getDatetimeMin120List() {
 		ArrayList<String> datetimeList = new ArrayList<>();
@@ -175,7 +172,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 			return Period.MIN120_IN_MINUTES / Period.MIN5_IN_MINUTES;
 		}
 		if (TextUtils.equals(period, Period.MIN90)) {
-			// 最后一根 90 分钟线实际只有 12 根 5 分钟线（14:05 ~ 15:00）。
 			return TextUtils.equals(time, "15:00:00")
 					? 12 : Period.MIN90_IN_MINUTES / Period.MIN5_IN_MINUTES;
 		}
@@ -308,11 +304,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		}
 	}
 
-	/**
-	 * 合成用的完整 min5 序列：stock_data（网络下载） + tdx_data（手工导入 TDX）。
-	 * 两个来源按 dateTime 严格去重，按时间升序，并与 min5 图表一致只保留最近
-	 * Config.HISTORY_LENGTH_MIN5 根。这样 90/120 分钟的起点不会晚于 min5 图表。
-	 */
 	private ArrayList<StockData> loadMin5ListForSynthesis(Stock stock) {
 		ArrayList<StockData> result = new ArrayList<>();
 		if (stock == null) {
@@ -373,10 +364,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return result;
 	}
 
-	/**
-	 * min15/min30/min60/min90/min120 的历史数据统一从完整 min5 历史合成。
-	 * 必须在 min5 下载完成后调用；只要任一合成周期开启，就会准备 min5 原始数据。
-	 */
 	void synthesizeDerivedMinuteData(Stock stock) {
 		if (stock == null) {
 			return;
@@ -424,8 +411,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 				}
 			}
 
-			// 最新一根（含盘中进行中那根）统一由 synthesizeLatestBarsFromMin5 合成，
-			// 这里只负责到收线点为止的完整历史 bar。
 			for (String period : minutePeriods) {
 				saveSynthesizedStockData(stock, period, synthesizedMap.get(period));
 			}
@@ -435,11 +420,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		}
 	}
 
-	/**
-	 * 日/周/月及所有合成分钟周期的最新一根统一从 min5 合成。
-	 * 历史部分：日/周/月来自行情接口，五个分钟周期由 synthesizeDerivedMinuteData 从 min5 合成；
-	 * 这里只覆盖/补齐最新一根，保证所有周期口径一致。
-	 */
 	void synthesizeLatestBarsFromMin5(Stock stock) {
 		if (stock == null) {
 			return;
@@ -467,11 +447,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		}
 	}
 
-	/**
-	 * 按周期取 lastMin5 所在桶（当日/当周/当月/当前收线桶）的所有 min5 合成一根 K 线。
-	 * 分钟周期的 date=当日、time=收线时间；日/周/月的 date=最新交易日、time 为空，
-	 * 与行情接口返回的周/月线日期语义一致（均为截至当前的最后交易日）。
-	 */
 	private StockData buildLatestBarFromMin5(Stock stock, ArrayList<StockData> allMin5,
 	                                          String period, StockData lastMin5) {
 		String closeTime = "";
@@ -505,10 +480,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return merged;
 	}
 
-	/**
-	 * bar 是否属于 lastMin5 所在的最新桶。min5 按时间升序，命中桶的 bar 连续，
-	 * 因此首次不命中即可停止回溯。
-	 */
 	private boolean isInLatestBucket(String period, StockData bar, StockData lastMin5,
 	                                  String closeTime) {
 		if (Period.isMinutePeriod(period)) {
@@ -529,9 +500,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return false;
 	}
 
-	/**
-	 * 返回合成分钟周期全部收线时间（已按交易时序升序）。
-	 */
 	private static ArrayList<String> getDerivedBarCloseTimes(String period) {
 		if (TextUtils.equals(period, Period.MIN120)) {
 			return getDatetimeMin120List();
@@ -551,12 +519,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		return null;
 	}
 
-	/**
-	 * 返回某个 5 分钟 bar 应归入的合成周期收线时间。
-	 * 规则：取第一个不早于该 bar 时间的收线时间；跨午休的分桶由收线时间表天然处理。
-	 * min120：9:35~11:30 → 11:30，13:05~15:00 → 15:00。
-	 * min90：9:35~11:00 → 11:00，11:05~11:30 与 13:05~14:00 → 14:00，14:05~15:00 → 15:00。
-	 */
 	private static String getDerivedBarCloseTime(String period, String time) {
 		if (TextUtils.isEmpty(time)) {
 			return "";
@@ -606,7 +568,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 	public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
 	                                      @NonNull String key) {
 		if (TextUtils.equals(key, Setting.SETTING_PROVIDER)) {
-			// 切换 K 线数据源后清除下载时间，让所有自选股立即用新数据源重新拉取 K 线。
 			Setting.applyProvider();
 			mStockDatabaseManager.loadStockArrayMap(mStockArrayMap);
 			for (Stock stock : mStockArrayMap.values()) {
@@ -850,9 +811,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		}
 
 		try {
-			// TDX 文件只有 5 分钟原始数据。15/30/60/90/120 分钟历史统一由
-			// synthesizeDerivedMinuteData() 从 min5 合成并写回 stock_data/tdx_data，
-			// 这里不再级联合成一遍再写入 tdx_data，避免重复计算与被下载链路覆盖。
 			ArrayList<StockData> stockDataMin5List = new ArrayList<>();
 			for (String content : contentList) {
 				if (TextUtils.isEmpty(content)) {
@@ -938,8 +896,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 					continue;
 				}
 				if (stockData.fromTDXContent(content) != null) {
-					// TDX 历史可能与网络下载重叠，必须与 stockDataMap 用同一把 key 去重，
-					// 否则 contentValuesList 会写入重复 K 线，合成周期的根数翻倍、历史起点被裁剪掉。
 					String dateTimeKey = stockData.getDateTime();
 					if (!stockDataMap.containsKey(dateTimeKey)) {
 						stockDataMap.put(dateTimeKey, new StockData(stockData));
@@ -1223,7 +1179,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 		try {
 			onAnalyzeStart(stock.getCode());
 			mStockAnalyzer.analyze(stock);
-			// 仓位提示不依赖趋势变化，每次分析完成后独立评估
 			StockNotificationManager.getInstance().notifyPosition(stock);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -1289,7 +1244,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 					}
 				}
 
-				// 数据源不提供 min15/min30/min60/min90/min120，下载完 min5 后立即合成。
 				synthesizeDerivedMinuteData(stock);
 
 				if (TextUtils.equals(Config.klineDataProvider, QQFinance.PROVIDER_NAME)) {
@@ -1304,8 +1258,6 @@ public class StockDataProvider implements StockListener, IStockDataProvider {
 					}
 				}
 
-				// 日/周/月及五个合成分钟周期的最新一根统一由 min5 合成。
-				// 放在实时快照之后，让合成结果覆盖快照写入的日线；停牌状态仍由快照接口更新。
 				synthesizeLatestBarsFromMin5(stock);
 
 				if (TextUtils.equals(Config.klineDataProvider, QQFinance.PROVIDER_NAME)) {

@@ -35,7 +35,6 @@ public class MainApplication extends Application {
 		mInstance = this;
 		Log = Logger.getLogger();
 
-		// 在任何页面/服务读取 Config 之前加载用户选择的 K 线数据源。
 		Setting.applyProvider();
 
 		java.io.File appDir = getExternalFilesDir(null);

@@ -125,16 +125,12 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	TextView mTextViewDisplayStockName;
 	TextView mTextViewDisplayStockCode;
 
-	// 用于临时存储配额的变量
 	private boolean mIsQuotaEditable = false;
 
-	// 当前正在编辑 level 的波段（由短/中/长单选钮决定），与 Target 波段相互独立
 	private int mEditingTerm = StockTrend.TERM_NONE;
 
-	// 是否正在以编程方式设置 Target 下拉框（避免 updateView 时误触发选择监听）
 	private boolean mIsSettingTargetTerm = false;
 
-	// TextWatcher引用
 	private TextWatcher mLockedTextWatcher;
 	private TextWatcher mQuotaTextWatcher;
 	private TextWatcher mTradingTextWatcher;
@@ -249,10 +245,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mButtonOk.setOnClickListener(this);
 		mButtonCancel.setOnClickListener(this);
 
-		// Target 四态下拉：无 / 短线 / 中线 / 长线（None 在最上面，缺省选中），直接决定该股票的 Target 波段。
-		// 自定义选中项与下拉项布局：下拉项带分割线，当前选中项红色加粗高亮。
-		// 注意：两个布局的 TextView 必须共用同一 id（text_spinner_target），
-		// 且构造时传入 textViewResourceId，否则 ArrayAdapter 在展开下拉时抛异常闪退。
 		ArrayAdapter<CharSequence> targetTermAdapter = new ArrayAdapter<CharSequence>(this,
 				R.layout.spinner_item_target, R.id.text_spinner_target,
 				getResources().getTextArray(R.array.target_term_entries)) {
@@ -278,7 +270,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				if (mIsSettingTargetTerm) {
 					return;
 				}
-				// updateView 回填选中项可能异步回调，此时当前 Target 波段已与所选位置一致，跳过避免清空 level
 				if (positionFromTerm(mStock.getTargetTerm()) == position) {
 					return;
 				}
@@ -290,7 +281,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			}
 		});
 
-		// 标签页仅切换"当前编辑哪一档 level"，不改变 Target 波段
 		mTabEditShort.setOnClickListener(v -> {
 			selectEditingTerm(StockTrend.TERM_SHORT);
 			refreshLevelViews();
@@ -304,7 +294,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			refreshLevelViews();
 		});
 
-		// 创建并添加Locked EditText的文本变化监听器
 		mLockedTextWatcher = new TextWatcher() {
 			@Override
 			public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -316,14 +305,12 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 
 			@Override
 			public void afterTextChanged(Editable s) {
-				// 检查输入是否为100的整数倍
 				validateLockedInput(s);
 			}
 		};
 
 		mEditTextStockLocked.addTextChangedListener(mLockedTextWatcher);
 
-		// 创建并添加配额EditText的文本变化监听器
 		mQuotaTextWatcher = new TextWatcher() {
 			@Override
 			public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -335,14 +322,12 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 
 			@Override
 			public void afterTextChanged(Editable s) {
-				// 检查输入是否为100的整数倍
 				validateQuotaInput(s);
 			}
 		};
 
 		mEditTextStockQuota.addTextChangedListener(mQuotaTextWatcher);
 
-		// 创建并添加Trading EditText的文本变化监听器
 		mTradingTextWatcher = new TextWatcher() {
 			@Override
 			public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -354,7 +339,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 
 			@Override
 			public void afterTextChanged(Editable s) {
-				// 检查输入是否为100的整数倍
 				validateTradingInput(s);
 			}
 		};
@@ -404,7 +388,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		if (TextUtils.equals(mAction, Constant.ACTION_STOCK_NEW)) {
 			setTitle(R.string.stock_insert);
 			mStock.addFlag(Stock.FLAG_FAVORITE);
-			// 缺省为无：新建时不默认任何 Target 波段，下拉框默认显示 None
 			mLayoutStockNameCodeDisplay.setVisibility(View.GONE);
 			mLayoutStockNameCodeEdit.setVisibility(View.VISIBLE);
 		} else if (TextUtils.equals(mAction, Constant.ACTION_STOCK_EDIT)) {
@@ -417,7 +400,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			mHoldB = mStockDatabaseManager.getStockDealBuy(mStock, Stock.ACCOUNT_B);
 			mHoldC = mStockDatabaseManager.getStockDealBuy(mStock, Stock.ACCOUNT_C);
 
-			// 检查持仓一致性
 			checkHoldConsistency();
 
 			if (mHoldB > 0 || mHoldC > 0) {
@@ -434,11 +416,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		}
 	}
 
-	/**
-	 * 将 SHORT / MEDIUM / LONG 三套所有周期的 Target Level 全部清零。
-	 * 使用 setTargetLevel(period, level, term) 三参数重载，
-	 * 直接指定波段，不依赖也不改变当前 Target 波段，无副作用。
-	 */
 	private void clearAllTargetLevels() {
 		final int[] terms = { StockTrend.TERM_SHORT, StockTrend.TERM_MEDIUM, StockTrend.TERM_LONG };
 		for (int term : terms) {
@@ -448,11 +425,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		}
 	}
 
-	/**
-	 * 根据 Target 下拉框选中位置应用目标波段。
-	 * position 0=无：清空全部目标位并移除 Target 标记；1/2/3=短/中/长线：设置 Target 波段。
-	 * 同时把 level 编辑标签页同步到该波段，方便立即编辑该档位的目标位。
-	 */
 	private void applyTargetTermFromSpinner(int position) {
 		int term = termFromPosition(position);
 		boolean hasTarget = (term != StockTrend.TERM_NONE);
@@ -462,10 +434,8 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mStock.setTargetTerm(term);
 		if (hasTarget) {
 			mStock.addFlag(Stock.FLAG_TARGET);
-			// 下拉框选定后，默认编辑该波段的 level（标签页仅决定编辑档位）
 			selectEditingTerm(term);
 		} else {
-			// 选"无"等同于原取消勾选：三套 Level 清零、移除 Target 标记
 			clearAllTargetLevels();
 			mStock.removeFlag(Stock.FLAG_TARGET);
 			selectEditingTerm(StockTrend.TERM_NONE);
@@ -474,7 +444,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		refreshLevelViews();
 	}
 
-	/** 下拉位置 → 波段：0=无，1=短线，2=中线，3=长线。 */
 	private int termFromPosition(int position) {
 		switch (position) {
 			case 1:
@@ -488,7 +457,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		}
 	}
 
-	/** 波段 → 下拉位置，TERM_NONE 对应"无"（第一项）。 */
 	private int positionFromTerm(int term) {
 		if (term == StockTrend.TERM_SHORT) return 1;
 		if (term == StockTrend.TERM_MEDIUM) return 2;
@@ -496,10 +464,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		return 0;
 	}
 
-	/**
-	 * 切换当前编辑 level 的档位，并更新三个标签页的高亮样式。
-	 * 只影响 picker 读写哪一档 level，不改变 Target 波段。
-	 */
 	private void selectEditingTerm(int term) {
 		mEditingTerm = term;
 		setTabHighlight(mTabEditShort, term == StockTrend.TERM_SHORT);
@@ -511,54 +475,39 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		if (tab == null) {
 			return;
 		}
-		// 背景与文字颜色均由 selector 按 selected 状态切换
 		tab.setSelected(selected);
 	}
 
-	/**
-	 * 检查持仓数量与分账户总和是否一致
-	 */
 	private void checkHoldConsistency() {
 		long totalAccountHold = mHoldA + mHoldB + mHoldC;
 		long mainHold = mStock.getHold();
 
-		// 计算差值
 		long diff = Math.abs(mainHold - totalAccountHold);
 
 		if (diff != 0) {
-			// 显示提示
 			mTextViewHoldConsistencyHint.setVisibility(View.VISIBLE);
 
-			// 计算差值百分比
 			double diffPercentage = 0;
 			if (mainHold > 0) {
 				diffPercentage = (double) diff / mainHold * 100;
 			}
 
-			// 设置提示文字
 			if (mainHold > totalAccountHold) {
-				// 主持仓大于分账户总和
 				mTextViewHoldConsistencyHint.setText(String.format(Locale.getDefault(),
 						"持仓不一致: 主持仓(%d) > 分账户总和(%d) 差值: %d (%.2f%%)",
 						mainHold, totalAccountHold, diff, diffPercentage));
 			} else if (mainHold < totalAccountHold) {
-				// 主持仓小于分账户总和
 				mTextViewHoldConsistencyHint.setText(String.format(Locale.getDefault(),
 						"持仓不一致: 主持仓(%d) < 分账户总和(%d) 差值: %d (%.2f%%)",
 						mainHold, totalAccountHold, diff, diffPercentage));
 			}
 		} else {
-			// 隐藏提示
 			mTextViewHoldConsistencyHint.setVisibility(View.GONE);
 		}
 	}
 
-	/**
-	 * 检查Locked输入是否为100的整数倍
-	 */
 	private void validateLockedInput(Editable s) {
 		if (TextUtils.isEmpty(s)) {
-			// 隐藏提示
 			mTextViewLockedHint.setVisibility(View.GONE);
 			return;
 		}
@@ -567,9 +516,7 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			String input = s.toString();
 			long value = Long.parseLong(input);
 
-			// 检查是否为100的整数倍
 			if (value % 100 != 0) {
-				// 显示提示文字，并提示最接近的100的整数倍
 				long nearestMultiple = Math.round(value / 100.0) * 100;
 				if (nearestMultiple < 0) nearestMultiple = 0;
 
@@ -577,22 +524,16 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				mTextViewLockedHint.setText(String.format(Locale.getDefault(),
 						"Locked必须是100的整数倍 (建议: %d)", nearestMultiple));
 			} else {
-				// 隐藏提示文字
 				mTextViewLockedHint.setVisibility(View.GONE);
 			}
 		} catch (NumberFormatException e) {
-			// 如果不是数字，显示错误提示
 			mTextViewLockedHint.setVisibility(View.VISIBLE);
 			mTextViewLockedHint.setText("请输入有效的数字");
 		}
 	}
 
-	/**
-	 * 检查配额输入是否为100的整数倍
-	 */
 	private void validateQuotaInput(Editable s) {
 		if (TextUtils.isEmpty(s)) {
-			// 隐藏提示
 			mTextViewQuotaHint.setVisibility(View.GONE);
 			return;
 		}
@@ -601,9 +542,7 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			String input = s.toString();
 			long value = Long.parseLong(input);
 
-			// 检查是否为100的整数倍
 			if (value % 100 != 0) {
-				// 显示提示文字，并提示最接近的100的整数倍
 				long nearestMultiple = Math.round(value / 100.0) * 100;
 				if (nearestMultiple < 0) nearestMultiple = 0;
 
@@ -611,22 +550,16 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				mTextViewQuotaHint.setText(String.format(Locale.getDefault(),
 						"配额必须是100的整数倍 (建议: %d)", nearestMultiple));
 			} else {
-				// 隐藏提示文字
 				mTextViewQuotaHint.setVisibility(View.GONE);
 			}
 		} catch (NumberFormatException e) {
-			// 如果不是数字，显示错误提示
 			mTextViewQuotaHint.setVisibility(View.VISIBLE);
 			mTextViewQuotaHint.setText("请输入有效的数字");
 		}
 	}
 
-	/**
-	 * 检查Trading输入是否为100的整数倍
-	 */
 	private void validateTradingInput(Editable s) {
 		if (TextUtils.isEmpty(s)) {
-			// 隐藏提示
 			mTextViewTradingHint.setVisibility(View.GONE);
 			return;
 		}
@@ -635,9 +568,7 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			String input = s.toString();
 			long value = Long.parseLong(input);
 
-			// 检查是否为100的整数倍
 			if (value % 100 != 0) {
-				// 显示提示文字，并提示最接近的100的整数倍
 				long nearestMultiple = Math.round(value / 100.0) * 100;
 				if (nearestMultiple < 0) nearestMultiple = 0;
 
@@ -645,19 +576,14 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				mTextViewTradingHint.setText(String.format(Locale.getDefault(),
 						"Trading必须是100的整数倍 (建议: %d)", nearestMultiple));
 			} else {
-				// 隐藏提示文字
 				mTextViewTradingHint.setVisibility(View.GONE);
 			}
 		} catch (NumberFormatException e) {
-			// 如果不是数字，显示错误提示
 			mTextViewTradingHint.setVisibility(View.VISIBLE);
 			mTextViewTradingHint.setText("请输入有效的数字");
 		}
 	}
 
-	/**
-	 * 根据Target复选框状态更新Quota的可编辑状态
-	 */
 	private void updateQuotaEditState(boolean isTargetChecked) {
 		mIsQuotaEditable = isTargetChecked;
 
@@ -665,9 +591,7 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mEditTextStockQuota.setEnabled(isTargetChecked);
 		mEditTextStockTrading.setEnabled(isTargetChecked);
 
-		// 更新显示样式
 		if (isTargetChecked) {
-			// Target勾选时，显示正常颜色和背景
 			mEditTextStockLocked.setTextColor(Color.BLACK);
 			mEditTextStockLocked.setBackgroundResource(android.R.drawable.editbox_background_normal);
 
@@ -677,7 +601,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			mEditTextStockTrading.setTextColor(Color.BLACK);
 			mEditTextStockTrading.setBackgroundResource(android.R.drawable.editbox_background_normal);
 
-			// 检查当前Locked值是否符合要求
 			try {
 				String lockedText = mEditTextStockLocked.getText().toString();
 				if (!TextUtils.isEmpty(lockedText)) {
@@ -694,7 +617,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				mTextViewLockedHint.setVisibility(View.GONE);
 			}
 
-			// 检查当前配额值是否符合要求
 			try {
 				String quotaText = mEditTextStockQuota.getText().toString();
 				if (!TextUtils.isEmpty(quotaText)) {
@@ -708,7 +630,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 					}
 				}
 
-				// 检查当前Trading值是否符合要求
 				String tradingText = mEditTextStockTrading.getText().toString();
 				if (!TextUtils.isEmpty(tradingText)) {
 					long trading = Long.parseLong(tradingText);
@@ -725,7 +646,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				mTextViewTradingHint.setVisibility(View.GONE);
 			}
 		} else {
-			// Target未勾选时，显示灰色表示不可编辑
 			mEditTextStockLocked.setTextColor(Color.GRAY);
 			mEditTextStockLocked.setBackgroundResource(android.R.drawable.editbox_background);
 
@@ -735,7 +655,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			mEditTextStockTrading.setTextColor(Color.GRAY);
 			mEditTextStockTrading.setBackgroundResource(android.R.drawable.editbox_background);
 
-			// 隐藏提示文字
 			mTextViewLockedHint.setVisibility(View.GONE);
 			mTextViewQuotaHint.setVisibility(View.GONE);
 			mTextViewTradingHint.setVisibility(View.GONE);
@@ -758,13 +677,9 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mDividendB = mHoldB * dividendInYear;
 		mDividendC = mHoldC * dividendInYear;
 
-		// 更新分红显示
 		updateDividendViews();
 	}
 
-	/**
-	 * 更新分红显示
-	 */
 	private void updateDividendViews() {
 		String dividendFormat = "%.2f";
 		mTextViewStockDividendAValue.setText(String.format(Locale.getDefault(), dividendFormat, mDividendA));
@@ -795,46 +710,30 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		mTextViewStockAccountBValue.setText(String.valueOf(mHoldB));
 		mTextViewStockAccountCValue.setText(String.valueOf(mHoldC));
 
-		// 更新分红显示
 		updateDividendViews();
 	}
 
-	/**
-	 * 确保Locked值是100的整数倍
-	 */
 	private long ensureLockedMultipleOf100(long value) {
-		// 如果已经是100的整数倍，直接返回
 		if (value % 100 == 0) {
 			return value;
 		}
 
-		// 如果不是100的整数倍，调整为最接近的100的整数倍
 		return Math.round(value / 100.0) * 100;
 	}
 
-	/**
-	 * 确保配额值是100的整数倍
-	 */
 	private long ensureQuotaMultipleOf100(long value) {
-		// 如果已经是100的整数倍，直接返回
 		if (value % 100 == 0) {
 			return value;
 		}
 
-		// 如果不是100的整数倍，调整为最接近的100的整数倍
 		return Math.round(value / 100.0) * 100;
 	}
 
-	/**
-	 * 确保Trading值是100的整数倍
-	 */
 	private long ensureTradingMultipleOf100(long value) {
-		// 如果已经是100的整数倍，直接返回
 		if (value % 100 == 0) {
 			return value;
 		}
 
-		// 如果不是100的整数倍，调整为最接近的100的整数倍
 		return Math.round(value / 100.0) * 100;
 	}
 
@@ -910,8 +809,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	private void updateTargetImageView(String period, int currentLevel, ImageView targetImageView) {
-		// 与 LevelPicker 保持一致：准星状态取自当前编辑档位的 level，
-		// 而不是股票持久化的 Target 波段（两者相互独立）。
 		int term = mEditingTerm;
 		int target = (term == StockTrend.TERM_NONE)
 				? StockTrend.LEVEL_NONE
@@ -924,35 +821,29 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	void updateView() {
-		// 下拉框直接显示当前 Target 波段；以编程方式回填，避免触发选择监听的副作用
 		mIsSettingTargetTerm = true;
 		mSpinnerTargetTerm.setSelection(positionFromTerm(mStock.getTargetTerm()));
 		mIsSettingTargetTerm = false;
 
-		// level 编辑标签页回填该股票上次的查看档位（ViewTerm）
 		selectEditingTerm(mStock.getViewTerm());
 
-		// 根据Target状态更新Quota的显示状态
 		updateQuotaEditState(mStock.hasFlag(Stock.FLAG_TARGET));
 
 		mEditTextStockName.setText(mStock.getName());
 		mEditTextStockCode.setText(mStock.getCode());
 
-		// 设置 Locked 的值（确保是100的整数倍）
 		long lockedValue = mStock.getLocked();
 		lockedValue = ensureLockedMultipleOf100(lockedValue);
 		mEditTextStockLocked.removeTextChangedListener(mLockedTextWatcher);
 		mEditTextStockLocked.setText(String.valueOf(lockedValue));
 		mEditTextStockLocked.addTextChangedListener(mLockedTextWatcher);
 
-		// 设置配额的值（确保是100的整数倍）
 		long quotaValue = mStock.getQuota();
 		quotaValue = ensureQuotaMultipleOf100(quotaValue);
 		mEditTextStockQuota.removeTextChangedListener(mQuotaTextWatcher);
 		mEditTextStockQuota.setText(String.valueOf(quotaValue));
 		mEditTextStockQuota.addTextChangedListener(mQuotaTextWatcher);
 
-		// 设置Trading的值（确保是100的整数倍）
 		long tradingValue = mStock.getTrading();
 		tradingValue = ensureTradingMultipleOf100(tradingValue);
 		mEditTextStockTrading.removeTextChangedListener(mTradingTextWatcher);
@@ -979,12 +870,10 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 			mTextViewStockBonusValue.setTextColor(Color.BLACK);
 		}
 
-		// 检查持仓一致性（在编辑模式下）
 		if (TextUtils.equals(mAction, Constant.ACTION_STOCK_EDIT)) {
 			checkHoldConsistency();
 		}
 
-		// 更新账户和分红显示
 		if (mHoldA > 0 || mHoldB > 0 || mHoldC > 0) {
 			calculateDividends();
 			updateAccountViews();
@@ -1084,13 +973,11 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				break;
 
 			case R.id.button_ok:
-				// 如果是编辑模式，检查持仓一致性
 				if (TextUtils.equals(mAction, Constant.ACTION_STOCK_EDIT)) {
 					long totalAccountHold = mHoldA + mHoldB + mHoldC;
 					long mainHold = mStock.getHold();
 
 					if (totalAccountHold != mainHold) {
-						// 显示提示但不阻止保存
 						mTextViewHoldConsistencyHint.setVisibility(View.VISIBLE);
 						long diff = Math.abs(mainHold - totalAccountHold);
 						double diffPercentage = mainHold > 0 ? (double) diff / mainHold * 100 : 0;
@@ -1099,31 +986,26 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 								"持仓不一致: 主持仓(%d) ≠ 分账户总和(%d) 差值: %d (%.2f%%)",
 								mainHold, totalAccountHold, diff, diffPercentage));
 
-						// 可以添加一个Toast提示用户检查
 						Toast.makeText(this, "请注意：持仓数量与分账户总和不一致", Toast.LENGTH_SHORT).show();
 					}
 				}
 
-			// Target 波段由四态下拉框决定；标签页只编辑 level，不参与波段设置
 			int targetTerm = termFromPosition(mSpinnerTargetTerm.getSelectedItemPosition());
 			mStock.setTargetTerm(targetTerm);
 			if (targetTerm != StockTrend.TERM_NONE) {
 				mStock.addFlag(Stock.FLAG_TARGET);
 
-					// 保存Locked值（确保是100的整数倍）
 					try {
 						String lockedText = mEditTextStockLocked.getText().toString();
 						if (!TextUtils.isEmpty(lockedText)) {
 							long locked = Long.parseLong(lockedText);
 
-							// 检查是否为100的整数倍
 							if (locked % 100 != 0) {
-								// 显示提示并返回，不保存
 								mTextViewLockedHint.setVisibility(View.VISIBLE);
 								mTextViewLockedHint.setText(String.format(Locale.getDefault(),
 										"Locked必须是100的整数倍 (建议: %d)", Math.round(locked / 100.0) * 100));
 								Toast.makeText(this, "请修正Locked值", Toast.LENGTH_SHORT).show();
-								return; // 不保存，返回
+								return;
 							}
 
 							locked = ensureLockedMultipleOf100(locked);
@@ -1133,20 +1015,17 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 						e.printStackTrace();
 					}
 
-					// 保存配额值（确保是100的整数倍）
 					try {
 						String quotaText = mEditTextStockQuota.getText().toString();
 						if (!TextUtils.isEmpty(quotaText)) {
 							long quota = Long.parseLong(quotaText);
 
-							// 检查是否为100的整数倍
 							if (quota % 100 != 0) {
-								// 显示提示并返回，不保存
 								mTextViewQuotaHint.setVisibility(View.VISIBLE);
 								mTextViewQuotaHint.setText(String.format(Locale.getDefault(),
 										"配额必须是100的整数倍 (建议: %d)", Math.round(quota / 100.0) * 100));
 								Toast.makeText(this, "请修正配额值", Toast.LENGTH_SHORT).show();
-								return; // 不保存，返回
+								return;
 							}
 
 							quota = ensureQuotaMultipleOf100(quota);
@@ -1156,20 +1035,17 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 						e.printStackTrace();
 					}
 
-					// 保存Trading值（确保是100的整数倍）
 					try {
 						String tradingText = mEditTextStockTrading.getText().toString();
 						if (!TextUtils.isEmpty(tradingText)) {
 							long trading = Long.parseLong(tradingText);
 
-							// 检查是否为100的整数倍
 							if (trading % 100 != 0) {
-								// 显示提示并返回，不保存
 								mTextViewTradingHint.setVisibility(View.VISIBLE);
 								mTextViewTradingHint.setText(String.format(Locale.getDefault(),
 										"Trading必须是100的整数倍 (建议: %d)", Math.round(trading / 100.0) * 100));
 								Toast.makeText(this, "请修正Trading值", Toast.LENGTH_SHORT).show();
-								return; // 不保存，返回
+								return;
 							}
 
 							trading = ensureTradingMultipleOf100(trading);
@@ -1184,7 +1060,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 					mStock.setSellProfit(0);
 				}
 
-			// 记住当前编辑的 level 档位作为该股票的图形查看波段，随编辑一起写库
 			mStock.setViewTerm(mEditingTerm);
 
 			String name = mEditTextStockName.getText().toString();
@@ -1226,8 +1101,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 				}
 				mBackgroundHandler.downloadStockData(mStock);
 
-				// 点击 OK 强制进入图表列表，并按该股票刚保存的 ViewTerm 显示
-				// （不设置 EXTRA_OPEN_TARGET_TERM，图表列表即跟随 ViewTerm）。
 				Intent chartIntent = new Intent(this, StockFavoriteChartListActivity.class);
 				chartIntent.putExtra(Constant.EXTRA_STOCK_ID, mStock.getId());
 				startActivity(chartIntent);
@@ -1263,7 +1136,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 	}
 
 	private void toggleTargetImageView(String period, int target, ImageView imageView) {
-		// 无编辑波段时直接返回：不提示、不改变图标、不写数据
 		int term = mEditingTerm;
 		if (term == StockTrend.TERM_NONE) {
 			return;
@@ -1321,10 +1193,6 @@ public class StockActivity extends StorageActivity implements OnClickListener {
 		}
 	}
 
-	/**
-	 * 按当前正在编辑的波段(短/中/长标签页)刷新各周期的 LevelPicker、net文本与准星图标。
-	 * 该波段与 Target 波段相互独立；无编辑波段时一律显示 LEVEL_NONE。
-	 */
 	private void refreshLevelViews() {
 		int term = mEditingTerm;
 		boolean noTerm = (term == StockTrend.TERM_NONE);

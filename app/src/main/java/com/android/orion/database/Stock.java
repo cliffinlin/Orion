@@ -60,9 +60,7 @@ public class Stock extends DatabaseTable {
 		}
 	}
 	private int mFlag;
-	// 目标位波段（短/中/长）：用于操作、仓位通知与雷达缩略图着色
 	private int mTargetTerm;
-	// 当前查看的趋势图波段（短/中/长）：仅记录用户想看的档位
 	private int mViewTerm;
 
 	private String mClasses;
@@ -124,7 +122,6 @@ public class Stock extends DatabaseTable {
 	private byte[] mLongTrendThumbnail;
 	private byte[] mLongRadarThumbnail;
 	private double mSignal;
-	// 仓位建议（运行时计算，不入库）
 	private long mTargetHold;
 	private long mSuggest;
 	private double mTee;

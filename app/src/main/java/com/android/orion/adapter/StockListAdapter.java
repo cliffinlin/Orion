@@ -104,14 +104,12 @@ public class StockListAdapter extends RecyclerView.Adapter<StockListAdapter.Stoc
             mTextViewPrice.setText(String.valueOf(stock.getPrice()));
             mTextViewHold.setText(String.valueOf(stock.getHold()));
 
-            // 设置收藏图标
             if (stock.hasFlag(Stock.FLAG_FAVORITE)) {
                 mImageViewFavorite.setImageResource(R.drawable.ic_favorite);
             } else {
                 mImageViewFavorite.setImageResource(R.drawable.ic_none_favorite);
             }
 
-            // 设置删除图标
             if (stock.getHold() == 0) {
                 mImageViewDelete.setImageResource(R.drawable.ic_delete);
                 mImageViewDelete.setEnabled(true);
@@ -122,14 +120,12 @@ public class StockListAdapter extends RecyclerView.Adapter<StockListAdapter.Stoc
                 mImageViewDelete.setAlpha(0.5f);
             }
 
-            // 设置标签
             mImageViewFavorite.setTag(stock);
             mImageViewDelete.setTag(stock);
             itemView.setTag(stock);
         }
 
         private void setupClickListeners() {
-            // 整个item的点击事件
             itemView.setOnClickListener(v -> {
                 Stock stock = (Stock) v.getTag();
                 if (mListener != null && stock != null) {
@@ -137,7 +133,6 @@ public class StockListAdapter extends RecyclerView.Adapter<StockListAdapter.Stoc
                 }
             });
 
-            // 收藏按钮点击事件
             mImageViewFavorite.setOnClickListener(v -> {
                 Stock stock = (Stock) v.getTag();
                 if (mListener != null && stock != null) {
@@ -145,7 +140,6 @@ public class StockListAdapter extends RecyclerView.Adapter<StockListAdapter.Stoc
                 }
             });
 
-            // 删除按钮点击事件
             mImageViewDelete.setOnClickListener(v -> {
                 Stock stock = (Stock) v.getTag();
                 if (mListener != null && stock != null && stock.getHold() == 0) {

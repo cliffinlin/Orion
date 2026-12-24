@@ -33,16 +33,10 @@ public class FourierAnalyzer {
         return new ArrayList<>(mEchoList);
     }
 
-    /**
-     * 设置要重建的成分数量
-     */
     public static void setComponentCount(int count) {
         mComponentCount = Math.max(1, count);
     }
 
-    /**
-     * 进行傅立叶变换分析并重建前n个主成分（使用IFFT重建）
-     */
     public static void analyze(String period, ArrayList<Double> pulseList) {
         if (pulseList == null || pulseList.isEmpty()) {
             return;
@@ -56,22 +50,17 @@ public class FourierAnalyzer {
             printDominantPeriods(spectrum);
         }
 
-        // 使用IFFT重建前n个主成分
         List<Double> reconstructedData = reconstructWithIFFT(mPulseList, spectrum, mComponentCount);
         mEchoList.clear();
         mEchoList.addAll(reconstructedData);
     }
 
-    /**
-     * 执行傅立叶变换分析
-     */
     private static List<PeriodAmplitude> performFourierAnalysis(List<Double> data) {
         if (data == null) {
             Log.d("data is null");
             return new ArrayList<>();
         }
 
-        // 过滤掉NaN值
         List<Double> cleanData = new ArrayList<>();
         for (Double value : data) {
             if (value != null && !value.isNaN()) {
@@ -86,28 +75,21 @@ public class FourierAnalyzer {
 
         int n = cleanData.size();
 
-        // 找到最接近的2的幂次方长度
         int fftSize = findNextPowerOfTwo(n);
 
-        // 准备FFT输入数据
         double[] fftInput = new double[fftSize];
         for (int i = 0; i < n; i++) {
             fftInput[i] = cleanData.get(i);
         }
 
-        // 执行FFT
         FastFourierTransformer fft = new FastFourierTransformer(DftNormalization.STANDARD);
         Complex[] fftResult = fft.transform(fftInput, TransformType.FORWARD);
 
-        // 计算振幅和周期
         List<PeriodAmplitude> spectrum = calculateSpectrum(fftResult, n);
 
         return spectrum;
     }
 
-    /**
-     * 使用IFFT重建信号（主要成分重建）
-     */
     private static List<Double> reconstructWithIFFT(List<Double> originalData,
                                                     List<PeriodAmplitude> spectrum,
                                                     int componentCount) {
@@ -115,7 +97,6 @@ public class FourierAnalyzer {
             return new ArrayList<>();
         }
 
-        // 过滤掉NaN值
         List<Double> cleanData = new ArrayList<>();
         for (Double value : originalData) {
             if (value != null && !value.isNaN()) {
@@ -129,7 +110,6 @@ public class FourierAnalyzer {
 
         int n = cleanData.size();
 
-        // 执行FFT获取完整的频域数据
         int fftSize = findNextPowerOfTwo(n);
         double[] fftInput = new double[fftSize];
         for (int i = 0; i < n; i++) {
@@ -139,21 +119,17 @@ public class FourierAnalyzer {
         FastFourierTransformer fft = new FastFourierTransformer(DftNormalization.STANDARD);
         Complex[] fullSpectrum = fft.transform(fftInput, TransformType.FORWARD);
 
-        // 按周期从大到小排序频谱
         List<PeriodAmplitude> periodSortedSpectrum = new ArrayList<>(spectrum);
         Collections.sort(periodSortedSpectrum, (a, b) -> Double.compare(b.period, a.period));
 
-        // 确定实际要重建的成分数量
         int actualCount = Math.min(componentCount, periodSortedSpectrum.size());
 
         if (logMore) {
             Log.d("IFFT重建 - 总共: " + spectrum.size() + ", 重建成分: " + actualCount);
         }
 
-        // 创建滤波后的频域数据（只保留主要成分）
         Complex[] filteredSpectrum = createFilteredSpectrum(fullSpectrum, periodSortedSpectrum, actualCount, n);
 
-        // 使用IFFT重建信号
         Complex[] reconstructedComplex = fft.transform(filteredSpectrum, TransformType.INVERSE);
 
         double lastHigh = Double.NEGATIVE_INFINITY;
@@ -162,14 +138,12 @@ public class FourierAnalyzer {
         int lowIndex = -1;
         boolean foundHigh = false;
         boolean foundLow = false;
-        double amplitude = 0;    // 振幅
-        double phase = 0; // 相位角（弧度）TODO
+        double amplitude = 0;
+        double phase = 0;
         int direction = StockTrend.DIRECTION_NONE;
         int vertex = StockTrend.VERTEX_NONE;
-        // 转换为实数列表
         List<Double> reconstructedData = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            // 取实部作为重建信号（虚部应该接近0）
             reconstructedData.add(reconstructedComplex[i].getReal());
 
             if (reconstructedData.size() >= StockTrend.VERTEX_SIZE) {
@@ -204,37 +178,28 @@ public class FourierAnalyzer {
             double normalizedValue;
             if (halfAmplitude > 0) {
                 normalizedValue = (currentValue - midpoint) / halfAmplitude;
-                // 限制在[-1, 1]范围内，防止asin参数越界
                 normalizedValue = Math.max(-1.0, Math.min(1.0, normalizedValue));
             } else {
                 normalizedValue = 0;
             }
 
-            // 使用asin计算相位（asin返回[-π/2, π/2]）
             double asinPhase = Math.asin(normalizedValue);
 
             if (highIndex < lowIndex) {
-                // 高点 -> 低点 -> 当前
                 if (asinPhase >= 0) {
-                    // 上升趋势，且当前值在中点以上，可能是第一象限
                     phase = asinPhase; // [0, π/2]
                 } else {
-                    // 上升趋势，且当前值在中点以下，可能是第四象限
-                    phase = 2 * Math.PI + asinPhase; // [3π/2, 2π) 因为asin为负
+                    phase = 2 * Math.PI + asinPhase;
                 }
             } else if (lowIndex < highIndex) {
-                // 低点 -> 高点 -> 当前
                 if (asinPhase >= 0) {
-                    // 下降趋势，且当前值在中点以上，可能是第二象限
                     phase = Math.PI - asinPhase; // [π/2, π]
                 } else {
-                    // 下降趋势，且当前值在中点以下，可能是第三象限
-                    phase = Math.PI - asinPhase; // [π, 3π/2] 因为asin为负
+                    phase = Math.PI - asinPhase;
                 }
             } else {
             }
 
-            // 确保相位在[0, 2π)范围内
             phase = phase % (2 * Math.PI);
             if (phase < 0) phase += 2 * Math.PI;
 
@@ -246,14 +211,12 @@ public class FourierAnalyzer {
                         phase, Math.toDegrees(phase)));
             }
 
-            // 更新振幅为实际振幅（半振幅的两倍）
             amplitude = halfAmplitude * 2;
             if (amplitude > 1f) {
                 amplitude = 1f;
             }
         }
 
-        // 设置雷达数据
         if (!periodSortedSpectrum.isEmpty()) {
             PeriodAmplitude firstComponent = periodSortedSpectrum.get(0);
             double phaseDegrees = Math.toDegrees(phase);
@@ -272,31 +235,22 @@ public class FourierAnalyzer {
         return reconstructedData;
     }
 
-    /**
-     * 创建滤波后的频域数据（只保留主要成分）
-     */
     private static Complex[] createFilteredSpectrum(Complex[] fullSpectrum,
                                                     List<PeriodAmplitude> mainComponents,
                                                     int componentCount, int dataLength) {
-        // 创建全零的频域数据
         Complex[] filtered = new Complex[fullSpectrum.length];
         for (int i = 0; i < filtered.length; i++) {
             filtered[i] = Complex.ZERO;
         }
 
-        // 保留直流分量（索引0）
         filtered[0] = fullSpectrum[0];
 
-        // 保留主要频率成分
         for (int i = 0; i < componentCount; i++) {
             PeriodAmplitude component = mainComponents.get(i);
             int frequencyIndex = findFrequencyIndexFromSpectrum(component, dataLength);
 
-            // 确保索引在有效范围内
             if (frequencyIndex > 0 && frequencyIndex < fullSpectrum.length / 2) {
-                // 保留正频率成分
                 filtered[frequencyIndex] = fullSpectrum[frequencyIndex];
-                // 保留对应的负频率成分（对称性）
                 int negativeIndex = fullSpectrum.length - frequencyIndex;
                 if (negativeIndex < fullSpectrum.length) {
                     filtered[negativeIndex] = fullSpectrum[negativeIndex];
@@ -311,20 +265,15 @@ public class FourierAnalyzer {
         return filtered;
     }
 
-    /**
-     * 验证重建结果
-     */
     private static void validateReconstruction(List<Double> reconstructed, List<Double> original) {
         if (reconstructed.size() != original.size()) return;
 
-        // 计算整体误差
         double totalError = 0;
         for (int i = 0; i < reconstructed.size(); i++) {
             totalError += Math.abs(reconstructed.get(i) - original.get(i));
         }
         totalError /= reconstructed.size();
 
-        // 检查尾部数据
         int tailLength = Math.min(6, reconstructed.size());
         StringBuilder tailInfo = new StringBuilder();
         tailInfo.append("尾部数据 - 原始: ");
@@ -340,9 +289,6 @@ public class FourierAnalyzer {
         Log.d(tailInfo.toString());
     }
 
-    /**
-     * 计算频谱（周期、振幅和相位）
-     */
     private static List<PeriodAmplitude> calculateSpectrum(Complex[] fftResult, int dataLength) {
         List<PeriodAmplitude> spectrum = new ArrayList<>();
         if (fftResult == null) {
@@ -374,9 +320,6 @@ public class FourierAnalyzer {
         return spectrum;
     }
 
-    /**
-     * 根据频谱中的周期信息找到对应的频率索引
-     */
     private static int findFrequencyIndexFromSpectrum(PeriodAmplitude dominantPeriod, int dataLength) {
         double targetPeriodInDataPoints = convertDaysToDataPoints(dominantPeriod.period, dataLength);
         int dominantIndex = (int) Math.round(dataLength / targetPeriodInDataPoints);
@@ -386,9 +329,6 @@ public class FourierAnalyzer {
         return dominantIndex;
     }
 
-    /**
-     * 将天数转换为数据点数量
-     */
     private static double convertDaysToDataPoints(double days, int totalDataPoints) {
         switch (mPeriod) {
             case Period.MONTH:
@@ -419,9 +359,6 @@ public class FourierAnalyzer {
         }
     }
 
-    /**
-     * 将周期从数据点数量转换为天数
-     */
     private static double convertPeriodToDays(double periodInDataPoints, int totalDataPoints) {
         switch (mPeriod) {
             case Period.MONTH:
@@ -454,9 +391,6 @@ public class FourierAnalyzer {
         }
     }
 
-    /**
-     * 打印主要周期
-     */
     private static void printDominantPeriods(List<PeriodAmplitude> spectrum) {
         if (spectrum == null) return;
 
@@ -472,9 +406,6 @@ public class FourierAnalyzer {
         }
     }
 
-    /**
-     * 找到大于等于n的最小的2的幂次方
-     */
     private static int findNextPowerOfTwo(int n) {
         int power = 1;
         while (power < n) {
@@ -483,9 +414,6 @@ public class FourierAnalyzer {
         return power;
     }
 
-    /**
-     * 内部类：用于存储周期、振幅、相位和频率
-     */
     private static class PeriodAmplitude {
         double period;
         double amplitude;

@@ -24,9 +24,7 @@ public class DatabaseContract {
 	public static final String COLUMN_PINYIN = "pinyin";
 	public static final String COLUMN_CLASSES = "classes";
 	public static final String COLUMN_FLAG = "flag";
-	// 目标位波段（短/中/长）：用于操作、仓位通知与雷达缩略图着色
 	public static final String COLUMN_TARGET_TERM = "target_term";
-	// 当前查看的趋势图波段（短/中/长），仅记录用户想看的档位
 	public static final String COLUMN_VIEW_TERM = "view_term";
 	public static final String COLUMN_PRICE = "price";
 	public static final String COLUMN_CHANGE = "change";
@@ -433,7 +431,6 @@ public class DatabaseContract {
 
 		public static final Uri CONTENT_URI = Uri.withAppendedPath(
 				DatabaseContract.CONTENT_URI, TABLE_NAME);
-		// 原子操作：UPSERT 在同事务内先删同业务键再插入；REPLACE 在同事务内先删整周期再批量插入。
 		public static final Uri UPSERT_URI = Uri.withAppendedPath(CONTENT_URI, "upsert");
 		public static final Uri REPLACE_PERIOD_URI = Uri.withAppendedPath(CONTENT_URI, "replace_period");
 		public static final String CONTENT_TYPE = ContentResolver.CURSOR_DIR_BASE_TYPE
@@ -477,7 +474,6 @@ public class DatabaseContract {
 		static final String CREATE_TABLE = "CREATE TABLE " + TABLE_NAME
 				+ CREATE_TABLE_CONTENT;
 
-		// 业务唯一键：同一只股票、同一周期、同一天、同一时间只保留一根 K 线。
 		public static final String UNIQUE_INDEX_NAME = "idx_stock_data_unique";
 		public static final String CREATE_UNIQUE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS "
 				+ UNIQUE_INDEX_NAME + " ON " + TABLE_NAME + " ("

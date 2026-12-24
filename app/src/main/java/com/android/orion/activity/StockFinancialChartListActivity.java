@@ -80,7 +80,6 @@ public class StockFinancialChartListActivity extends BaseActivity implements
 	ArrayList<StockBonus> mStockBonusList = new ArrayList<>();
 	ArrayMap<Integer, CombinedChart> mCombinedChartMap = new ArrayMap<>();
 	ChartSyncHelper mChartSyncHelper = new ChartSyncHelper();
-	// 保存各图表的缩放/平移状态，避免数据刷新重建图表后回到全视图
 	ArrayMap<Integer, Matrix> mChartViewPortMap = new ArrayMap<>();
 	MainHandler mMainHandler = new MainHandler(this);
 	Comparator<StockFinancial> comparator = new Comparator<StockFinancial>() {
@@ -176,7 +175,6 @@ public class StockFinancialChartListActivity extends BaseActivity implements
 	protected void onResume() {
 		super.onResume();
 
-		// 重新进入页面时丢弃已保存的视口，按全图显示
 		mChartViewPortMap.clear();
 		mStockFinancialChartItemList.clear();
 
@@ -256,10 +254,6 @@ public class StockFinancialChartListActivity extends BaseActivity implements
 		if (viewPort == null || chart == null) {
 			return;
 		}
-		// 用 OnPreDrawListener 在图表测量完成后的第一帧绘制前同步恢复视口：
-		// 1) getView 时图表还没测量、视口边界为 0，直接 refresh 会把平移量夹成 0；
-		// 2) 若用 chart.post() 异步恢复，图表会先以默认全视图绘制一帧再跳回，
-		//    造成后台刷新时"闪一下全图"。pre-draw 时恢复可避免这一帧闪烁。
 		chart.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
 			@Override
 			public boolean onPreDraw() {
@@ -629,7 +623,6 @@ public class StockFinancialChartListActivity extends BaseActivity implements
 		}
 
 		mStock = mStockList.get(mStockListIndex);
-		// 切换股票时视口不再沿用旧股票的缩放/平移
 		mChartViewPortMap.clear();
 
 		restartLoader();
@@ -727,8 +720,6 @@ public class StockFinancialChartListActivity extends BaseActivity implements
 			YAxis leftYAxis = null;
 			YAxis rightYAxis = null;
 
-			// 每次刷新都新建图表：保持与首次进入一致的全新视口状态，
-			// 避免复用时残留的矩阵让新数据落到可视范围外导致空白。
 			view = LayoutInflater.from(context).inflate(mResource, null);
 			viewHolder = new ViewHolder();
 			viewHolder.chart = view.findViewById(R.id.chart);
@@ -778,8 +769,6 @@ public class StockFinancialChartListActivity extends BaseActivity implements
 			} else {
 				viewHolder.chart.setData(mStockFinancialChart.mCombinedDataSub);
 			}
-			// 财务页只有一组主/副图（周期索引 0），key 直接用视图类型，
-			// 与 ChartSyncHelper 的「周期索引*每周期图表数 + 主/副」编码一致。
 			int chartKey = mItemViewType;
 			restoreChartViewPort(chartKey, viewHolder.chart);
 			mCombinedChartMap.put(chartKey, viewHolder.chart);

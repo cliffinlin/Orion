@@ -26,18 +26,14 @@ public class LevelPicker extends NumberPicker {
     private MediaPlayer mediaPlayer;
     private Handler soundHandler;
 
-    // 关键：记录上一次播放声音时的值
     private int lastPlayedValue = -1;
 
-    // 用于存储多个监听器
     private List<OnValueChangeListener> valueChangeListeners = new ArrayList<>();
     private boolean isSoundEnabled = true;
 
-    // 新增：目标值属性
     private int targetValue = 0;
     private OnValueChangeListener externalValueChangeListener;
 
-    // 声音处理器
     private class SoundHandler extends Handler {
         SoundHandler(Looper looper) {
             super(looper);
@@ -67,26 +63,19 @@ public class LevelPicker extends NumberPicker {
     }
 
     private void init() {
-        // 设置长按更新间隔为0，禁用长按连续滚动
         setOnLongPressUpdateInterval(0);
 
-        // 初始化媒体播放器
         initMediaPlayer();
 
-        // 初始化声音处理器
         soundHandler = new SoundHandler(Looper.getMainLooper());
 
-        // 设置内部监听器（代理模式）
         super.setOnValueChangedListener(new OnValueChangeListener() {
             @Override
             public void onValueChange(NumberPicker picker, int oldVal, int newVal) {
 
-                // 更新文本颜色
                 updateTextColor(newVal);
 
-                // 关键：只有值真正变化时才播放声音
                 if (oldVal != newVal && isSoundEnabled) {
-                    // 检查是否是连续滚动产生的重复值变化
                     if (newVal != lastPlayedValue) {
                         lastPlayedValue = newVal;
                         sendPlayMessage();
@@ -94,14 +83,12 @@ public class LevelPicker extends NumberPicker {
                     }
                 }
 
-                // 通知所有注册的监听器
                 for (OnValueChangeListener listener : valueChangeListeners) {
                     if (listener != null) {
                         listener.onValueChange(picker, oldVal, newVal);
                     }
                 }
 
-                // 通知外部监听器（用于更新图标）
                 if (externalValueChangeListener != null) {
                     externalValueChangeListener.onValueChange(picker, oldVal, newVal);
                 }
@@ -116,12 +103,10 @@ public class LevelPicker extends NumberPicker {
         switch (action) {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                // 手指抬起时，重置lastPlayedValue，确保下一次触摸可以从头开始
                 lastPlayedValue = -1;
                 break;
         }
 
-        // 阻止触摸事件传递给内部EditText
         try {
             Field field = NumberPicker.class.getDeclaredField("mInputText");
             field.setAccessible(true);
@@ -131,24 +116,18 @@ public class LevelPicker extends NumberPicker {
                 inputText.clearFocus();
             }
         } catch (Exception e) {
-            // 忽略异常
         }
 
         return super.onTouchEvent(event);
     }
 
-    /**
-     * 禁用内部EditText的点击和聚焦，防止弹出键盘
-     */
     private void disableInputEditText() {
         try {
-            // 通过反射获取内部EditText
             Field field = NumberPicker.class.getDeclaredField("mInputText");
             field.setAccessible(true);
             EditText inputText = (EditText) field.get(this);
 
             if (inputText != null) {
-                // 禁用所有交互
                 inputText.setClickable(false);
                 inputText.setFocusable(false);
                 inputText.setFocusableInTouchMode(false);
@@ -156,19 +135,16 @@ public class LevelPicker extends NumberPicker {
                 inputText.setCursorVisible(false);
                 inputText.setSoundEffectsEnabled(false);
 
-                // 设置背景透明，看起来像普通文本
                 inputText.setBackgroundColor(Color.TRANSPARENT);
 
-                // 对于Android 4.4及以上版本，设置inputType
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                     inputText.setShowSoftInputOnFocus(false);
                 }
 
-                // 添加触摸监听器，阻止所有触摸事件
                 inputText.setOnTouchListener(new View.OnTouchListener() {
                     @Override
                     public boolean onTouch(View v, MotionEvent event) {
-                        return true; // 消费所有触摸事件，不传递给父控件
+                        return true;
                     }
                 });
             }
@@ -179,7 +155,6 @@ public class LevelPicker extends NumberPicker {
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent event) {
-        // 阻止内部EditText获取焦点
         clearFocus();
         return super.onInterceptTouchEvent(event);
     }
@@ -205,9 +180,6 @@ public class LevelPicker extends NumberPicker {
         disableChildView(child);
     }
 
-    /**
-     * 禁用子视图的点击和聚焦
-     */
     private void disableChildView(View child) {
         if (child instanceof EditText) {
             EditText editText = (EditText) child;
@@ -217,16 +189,13 @@ public class LevelPicker extends NumberPicker {
             editText.setLongClickable(false);
             editText.setCursorVisible(false);
 
-            // 设置触摸监听器，阻止所有触摸事件
             editText.setOnTouchListener(new View.OnTouchListener() {
                 @Override
                 public boolean onTouch(View v, MotionEvent event) {
-                    // 消费所有触摸事件
                     return true;
                 }
             });
 
-            // 对于Android 4.4及以上版本
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                 editText.setShowSoftInputOnFocus(false);
             }
@@ -238,10 +207,8 @@ public class LevelPicker extends NumberPicker {
         int oldValue = getValue();
         super.setValue(value);
 
-        // 手动触发颜色更新
         updateTextColor(value);
 
-        // 手动触发监听器（如果需要）
         if (oldValue != value) {
             for (OnValueChangeListener listener : valueChangeListeners) {
                 if (listener != null) {
@@ -257,63 +224,41 @@ public class LevelPicker extends NumberPicker {
 
     @Override
     public void setOnValueChangedListener(OnValueChangeListener onValueChangedListener) {
-        // 不直接设置，而是添加到监听器列表
         if (onValueChangedListener != null && !valueChangeListeners.contains(onValueChangedListener)) {
             valueChangeListeners.add(onValueChangedListener);
         }
-        // 保存外部监听器用于特殊处理
         this.externalValueChangeListener = onValueChangedListener;
     }
 
-    /**
-     * 添加值变化监听器
-     */
     public void addOnValueChangedListener(OnValueChangeListener listener) {
         if (listener != null && !valueChangeListeners.contains(listener)) {
             valueChangeListeners.add(listener);
         }
     }
 
-    /**
-     * 移除值变化监听器
-     */
     public void removeOnValueChangedListener(OnValueChangeListener listener) {
         valueChangeListeners.remove(listener);
     }
 
-    /**
-     * 设置目标值并更新显示颜色
-     */
     public void setTargetValue(int target) {
         this.targetValue = target;
         updateTextColor(getValue());
     }
 
-    /**
-     * 获取目标值
-     */
     public int getTargetValue() {
         return targetValue;
     }
 
-    /**
-     * 更新文本颜色
-     */
     private void updateTextColor(int currentValue) {
-        // 移除版本检查，确保在所有版本上都工作
         if (currentValue > 0 && currentValue == targetValue) {
             setTextColor(Color.RED);
         } else {
             setTextColor(Color.BLACK);
         }
 
-        // 同时更新所有子视图的颜色
         updateAllChildViews();
     }
 
-    /**
-     * 更新所有子视图的文本颜色
-     */
     private void updateAllChildViews() {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
@@ -328,12 +273,10 @@ public class LevelPicker extends NumberPicker {
         }
     }
 
-    // 启用/禁用声音
     public void setSoundEnabled(boolean enabled) {
         this.isSoundEnabled = enabled;
     }
 
-    // 检查声音是否启用
     public boolean isSoundEnabled() {
         return isSoundEnabled;
     }
@@ -348,7 +291,7 @@ public class LevelPicker extends NumberPicker {
 
             mediaPlayer = MediaPlayer.create(getContext(), soundResourceId);
             if (mediaPlayer != null) {
-                mediaPlayer.setVolume(0.3f, 0.3f); // 降低音量避免刺耳
+                mediaPlayer.setVolume(0.3f, 0.3f);
             } else {
                 isSoundEnabled = false;
             }
@@ -361,9 +304,7 @@ public class LevelPicker extends NumberPicker {
     private void sendPlayMessage() {
         if (soundHandler == null || mediaPlayer == null || !isSoundEnabled) return;
 
-        // 移除之前的播放消息
         soundHandler.removeMessages(MSG_PLAY_SOUND);
-        // 发送新的播放消息
         soundHandler.sendEmptyMessage(MSG_PLAY_SOUND);
     }
 
@@ -386,9 +327,6 @@ public class LevelPicker extends NumberPicker {
         }
     }
 
-    /**
-     * 重新初始化媒体播放器
-     */
     private void reinitMediaPlayer() {
         releaseMediaPlayer();
         initMediaPlayer();
@@ -411,9 +349,7 @@ public class LevelPicker extends NumberPicker {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        // 初始颜色更新
         updateTextColor(getValue());
-        // 确保内部EditText被禁用
         disableInputEditText();
     }
 
@@ -430,7 +366,6 @@ public class LevelPicker extends NumberPicker {
     private void updateView(View view) {
         if (view instanceof EditText) {
             EditText editText = (EditText) view;
-            // 根据当前值设置颜色
             if (getValue() > 0 && getValue() == targetValue) {
                 editText.setTextColor(Color.RED);
             } else {
@@ -440,9 +375,6 @@ public class LevelPicker extends NumberPicker {
         }
     }
 
-    /**
-     * 手动测试声音播放
-     */
     public void testSound() {
         if (soundHandler != null) {
             soundHandler.post(new Runnable() {
@@ -454,9 +386,6 @@ public class LevelPicker extends NumberPicker {
         }
     }
 
-    /**
-     * 设置音量 (0.0f - 1.0f)
-     */
     public void setSoundVolume(float volume) {
         if (mediaPlayer != null && volume >= 0.0f && volume <= 1.0f) {
             mediaPlayer.setVolume(volume, volume);

@@ -862,7 +862,6 @@ public class Utility {
 		if (thumbnail == null) {
 			return null;
 		}
-		// 创建Bitmap
 		Bitmap bitmap = Bitmap.createBitmap(thumbnail.getIntrinsicWidth(),
 				thumbnail.getIntrinsicHeight(),
 				Bitmap.Config.ARGB_8888);
@@ -870,7 +869,6 @@ public class Utility {
 		thumbnail.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
 		thumbnail.draw(canvas);
 
-		// 转换为字节数组
 		ByteArrayOutputStream stream = new ByteArrayOutputStream();
 		bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
 		return stream.toByteArray();

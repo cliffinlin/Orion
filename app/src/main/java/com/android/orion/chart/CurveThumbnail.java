@@ -30,10 +30,8 @@ public class CurveThumbnail extends Drawable {
 	private final List<DrawnSector> drawnSectors;
 	private final DrawnMarker drawnMarker;
 
-	// 标记是否是雷达图模式
 	private final boolean isRadarMode;
 
-	// 包含AxisConfig的主构造函数
 	public CurveThumbnail(int width, int height, int backgroundColor,
 	                      List<LineConfig> lines, List<ScatterConfig> scatterPoints,
 	                      List<CircleConfig> circlePoints, List<SectorConfig> sectorConfigs,
@@ -48,7 +46,6 @@ public class CurveThumbnail extends Drawable {
 		this.markerConfig = markerConfig;
 		this.axisConfig = axisConfig;
 
-		// 判断是否是雷达图模式（有扇形或圆圈）
 		this.isRadarMode = (sectorConfigs != null && !sectorConfigs.isEmpty()) ||
 				(circlePoints != null && !circlePoints.isEmpty());
 
@@ -57,23 +54,18 @@ public class CurveThumbnail extends Drawable {
 		bgPaint.setStyle(Paint.Style.FILL);
 
 		if (isRadarMode) {
-			// 雷达图模式：所有元素使用统一的坐标系
-			// 扇形需要角度转换
 			this.drawnSectors = buildAllSectors();
 
-			// 散点、折线、标记线：TrendAnalyzer已经计算了像素坐标，但使用的是数学坐标系
-			// 需要在Canvas坐标系中正确显示：Y轴翻转
 			this.drawnLines = buildAllLinesRadar();
 			this.drawnScatterPoints = buildAllScatterPointsRadar();
-			this.drawnCirclePoints = buildAllCirclePoints(); // 圆圈是对称的，不需要翻转
+			this.drawnCirclePoints = buildAllCirclePoints();
 			this.drawnMarker = buildMarkerRadar();
 		} else {
-			// 非雷达图模式（如柱状图）：需要数据范围映射
 			DataRange lineRange = calculateLineDataRange();
 			DataRange scatterRange = calculateScatterDataRange();
 			DataRange combinedRange = combineDataRanges(lineRange, scatterRange);
 
-			this.drawnSectors = new ArrayList<>();  // 非雷达图模式没有扇形
+			this.drawnSectors = new ArrayList<>();
 			this.drawnLines = buildAllLinesMapped(combinedRange);
 			this.drawnScatterPoints = buildAllScatterPointsMapped(combinedRange);
 			this.drawnCirclePoints = buildAllCirclePoints();
@@ -81,7 +73,6 @@ public class CurveThumbnail extends Drawable {
 		}
 	}
 
-	// 保持原有构造函数兼容性
 	public CurveThumbnail(int size, int backgroundColor,
 	                      List<LineConfig> lines, CrossMarkerConfig markerConfig) {
 		this(size, size, backgroundColor, lines, null, null, null, markerConfig, null);
@@ -111,7 +102,6 @@ public class CurveThumbnail extends Drawable {
 		this(width, height, backgroundColor, lines, scatterPoints, circlePoints, sectorConfigs, markerConfig, null);
 	}
 
-	// 坐标轴配置类
 	public static class AxisConfig {
 		public final int color;
 		public final float strokeWidth;
@@ -137,7 +127,6 @@ public class CurveThumbnail extends Drawable {
 		}
 	}
 
-	// 扇形配置类
 	public static class SectorConfig {
 		public final float centerX;
 		public final float centerY;
@@ -160,32 +149,18 @@ public class CurveThumbnail extends Drawable {
 		}
 
 		public float getCanvasStartAngle() {
-			// 数学坐标系：0°指向右（东），90°指向上（北），正角度逆时针
-			// Canvas坐标系：0°指向右（东），正角度顺时针
 
-			// 转换公式：canvasAngle = -startAngleMath
-			// 这样可以直接保持象限对应关系
-			// 例如：
-			// startAngleMath = 0° (第四象限起始) -> canvasAngle = 0° (指向右)
-			// startAngleMath = 90° (第一象限起始) -> canvasAngle = -90° (指向下)
-			// startAngleMath = 180° (第二象限起始) -> canvasAngle = -180° (指向左)
-			// startAngleMath = 270° (第三象限起始) -> canvasAngle = -270° (指向上)
 			float canvasAngle = -startAngleMath;
 
-			// 确保角度在0-360范围内
 			canvasAngle = (canvasAngle + 360) % 360;
 			return canvasAngle;
 		}
 
 		public float getCanvasSweepAngle() {
-			// 扫过角度保持正数，实现顺时针扫描
-			// 因为数学角度逆时针为正，Canvas顺时针为正
-			// 所以直接返回sweepAngleMath即可实现顺时针扫描
 			return sweepAngleMath;
 		}
 	}
 
-	// 构建所有扇形
 	private List<DrawnSector> buildAllSectors() {
 		List<DrawnSector> result = new ArrayList<>();
 		for (int i = 0; i < sectorConfigs.size(); i++) {
@@ -205,7 +180,6 @@ public class CurveThumbnail extends Drawable {
 		return result;
 	}
 
-	// 构建所有圆圈
 	private List<DrawnCirclePoint> buildAllCirclePoints() {
 		List<DrawnCirclePoint> result = new ArrayList<>();
 		for (int i = 0; i < circlePoints.size(); i++) {
@@ -218,7 +192,6 @@ public class CurveThumbnail extends Drawable {
 		return result;
 	}
 
-	// 雷达图模式：构建折线（Y轴翻转）
 	private List<DrawnLine> buildAllLinesRadar() {
 		List<DrawnLine> result = new ArrayList<>();
 		for (LineConfig lineConfig : lines) {
@@ -229,11 +202,9 @@ public class CurveThumbnail extends Drawable {
 		return result;
 	}
 
-	// 雷达图模式：构建散点（Y轴翻转）
 	private List<DrawnScatterPoint> buildAllScatterPointsRadar() {
 		List<DrawnScatterPoint> result = new ArrayList<>();
 		for (ScatterConfig scatterConfig : scatterPoints) {
-			// Y轴翻转：y = height - y
 			float x = scatterConfig.xValue;
 			float y = height - scatterConfig.yValue;
 			Paint paint = createScatterPaint(scatterConfig.color);
@@ -242,10 +213,8 @@ public class CurveThumbnail extends Drawable {
 		return result;
 	}
 
-	// 雷达图模式：构建标记线（Y轴翻转）
 	private DrawnMarker buildMarkerRadar() {
 		if (markerConfig == null) return null;
-		// Y轴翻转：y = height - y
 		float centerX = markerConfig.xValue;
 		float centerY = height - markerConfig.yValue;
 		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -256,7 +225,6 @@ public class CurveThumbnail extends Drawable {
 		return new DrawnMarker(centerX, centerY, paint, markerConfig.size / 2f);
 	}
 
-	// 非雷达图模式：需要映射的折线构建
 	private List<DrawnLine> buildAllLinesMapped(DataRange range) {
 		List<DrawnLine> result = new ArrayList<>();
 		for (LineConfig lineConfig : lines) {
@@ -267,7 +235,6 @@ public class CurveThumbnail extends Drawable {
 		return result;
 	}
 
-	// 非雷达图模式：需要映射的散点构建
 	private List<DrawnScatterPoint> buildAllScatterPointsMapped(DataRange range) {
 		List<DrawnScatterPoint> result = new ArrayList<>();
 		for (ScatterConfig scatterConfig : scatterPoints) {
@@ -279,7 +246,6 @@ public class CurveThumbnail extends Drawable {
 		return result;
 	}
 
-	// 非雷达图模式：需要映射的标记线构建
 	private DrawnMarker buildMarkerMapped(DataRange range) {
 		if (markerConfig == null) return null;
 		float centerX = mapToX(markerConfig.xValue, range.minX, range.maxX);
@@ -316,14 +282,12 @@ public class CurveThumbnail extends Drawable {
 		return paint;
 	}
 
-	// 雷达图模式：构建路径（Y轴翻转）
 	private Path buildPathRadar(List<Float> xValues, List<Float> yValues) {
 		Path path = new Path();
 		if (xValues == null || yValues == null || xValues.isEmpty() || yValues.isEmpty() || xValues.size() != yValues.size()) {
 			return path;
 		}
 
-		// Y轴翻转：y = height - y
 		path.moveTo(xValues.get(0), height - yValues.get(0));
 		for (int i = 1; i < xValues.size(); i++) {
 			path.lineTo(xValues.get(i), height - yValues.get(i));
@@ -331,7 +295,6 @@ public class CurveThumbnail extends Drawable {
 		return path;
 	}
 
-	// 需要映射的路径构建
 	private Path buildPathMapped(List<Float> xValues, List<Float> yValues, DataRange range) {
 		Path path = new Path();
 		if (xValues == null || yValues == null || xValues.isEmpty() || yValues.isEmpty() || xValues.size() != yValues.size()) {
@@ -350,7 +313,6 @@ public class CurveThumbnail extends Drawable {
 		return path;
 	}
 
-	// 映射X坐标
 	private float mapToX(float value, float minX, float maxX) {
 		if (maxX == minX) {
 			return width / 2f;
@@ -359,7 +321,6 @@ public class CurveThumbnail extends Drawable {
 		return normalized * width;
 	}
 
-	// 映射Y坐标（注意Y轴翻转）
 	private float mapToY(float value, float minY, float maxY) {
 		if (maxY == minY) {
 			return height / 2f;
@@ -443,20 +404,16 @@ public class CurveThumbnail extends Drawable {
 		int drawWidth = bounds.width() > 0 ? bounds.width() : width;
 		int drawHeight = bounds.height() > 0 ? bounds.height() : height;
 
-		// 绘制背景
 		canvas.drawRect(0, 0, drawWidth, drawHeight, bgPaint);
 
-		// 保存画布状态
 		canvas.save();
 
-		// 应用缩放（如果需要）
 		if (drawWidth != width || drawHeight != height) {
 			float scaleX = (float) drawWidth / width;
 			float scaleY = (float) drawHeight / height;
 			canvas.scale(scaleX, scaleY);
 		}
 
-		// 绘制扇形
 		for (int i = 0; i < drawnSectors.size(); i++) {
 			DrawnSector sector = drawnSectors.get(i);
 			canvas.drawArc(sector.centerX - sector.radius,
@@ -467,15 +424,12 @@ public class CurveThumbnail extends Drawable {
 					sector.useCenter, sector.paint);
 		}
 
-		// 绘制坐标轴
 		drawAxis(canvas);
 
-		// 绘制折线
 		for (DrawnLine line : drawnLines) {
 			canvas.drawPath(line.path, line.paint);
 		}
 
-		// 绘制散点
 		for (DrawnScatterPoint point : drawnScatterPoints) {
 			switch (point.shape) {
 				case ScatterConfig.SHAPE_TRIANGLE: {
@@ -503,13 +457,11 @@ public class CurveThumbnail extends Drawable {
 			}
 		}
 
-		// 绘制圆圈
 		for (int i = 0; i < drawnCirclePoints.size(); i++) {
 			DrawnCirclePoint circle = drawnCirclePoints.get(i);
 			canvas.drawCircle(circle.x, circle.y, circle.radius, circle.paint);
 		}
 
-		// 绘制十字标记
 		if (drawnMarker != null) {
 			float left = drawnMarker.centerX - drawnMarker.halfSize;
 			float right = drawnMarker.centerX + drawnMarker.halfSize;
@@ -520,11 +472,9 @@ public class CurveThumbnail extends Drawable {
 			canvas.drawLine(drawnMarker.centerX, top, drawnMarker.centerX, bottom, drawnMarker.paint);
 		}
 
-		// 恢复画布状态
 		canvas.restore();
 	}
 
-	// 坐标轴绘制方法
 	private void drawAxis(Canvas canvas) {
 		if (axisConfig == null) {
 			return;
@@ -612,7 +562,6 @@ public class CurveThumbnail extends Drawable {
 		return height;
 	}
 
-	// 配置类
 	public static class LineConfig {
 		public List<Float> xValues;
 		public List<Float> yValues;
@@ -688,7 +637,6 @@ public class CurveThumbnail extends Drawable {
 		}
 	}
 
-	// 内部类
 	private static class DrawnLine {
 		final Path path;
 		final Paint paint;

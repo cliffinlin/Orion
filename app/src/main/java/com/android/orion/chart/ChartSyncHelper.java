@@ -13,7 +13,6 @@ import com.github.mikephil.charting.listener.OnChartGestureListener;
 import java.util.ArrayList;
 
 public class ChartSyncHelper {
-	/** 每个周期包含主图、副图两个图表，也是图表 item 的视图类型数量 */
 	public static final int CHARTS_PER_PERIOD = 2;
 
 	private final ArrayList<OnChartGestureListener> mOnChartGestureListenerList = new ArrayList<>();
@@ -49,7 +48,6 @@ public class ChartSyncHelper {
 		if (chart1 == null || chart2 == null) {
 			return;
 		}
-		// 为第一个图表设置手势监听器
 		chart1.setOnChartGestureListener(new OnChartGestureListener() {
 			@Override
 			public void onChartGestureStart(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {
@@ -99,7 +97,6 @@ public class ChartSyncHelper {
 			}
 		});
 
-		// 为第二个图表设置手势监听器
 		chart2.setOnChartGestureListener(new OnChartGestureListener() {
 			@Override
 			public void onChartGestureStart(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {
@@ -146,8 +143,8 @@ public class ChartSyncHelper {
 		}
 		Matrix srcMatrix = source.getViewPortHandler().getMatrixTouch();
 		Matrix dstMatrix = target.getViewPortHandler().getMatrixTouch();
-		dstMatrix.set(srcMatrix);  // 将缩放信息复制到目标图表
-		target.getViewPortHandler().refresh(dstMatrix, target, true);  // 刷新目标图表
+		dstMatrix.set(srcMatrix);
+		target.getViewPortHandler().refresh(dstMatrix, target, true);
 	}
 
 	private void syncTranslation(CombinedChart source, CombinedChart target) {
@@ -156,7 +153,7 @@ public class ChartSyncHelper {
 		}
 		Matrix srcMatrix = source.getViewPortHandler().getMatrixTouch();
 		Matrix dstMatrix = target.getViewPortHandler().getMatrixTouch();
-		dstMatrix.set(srcMatrix);  // 将平移信息复制到目标图表
-		target.getViewPortHandler().refresh(dstMatrix, target, true);  // 刷新目标图表
+		dstMatrix.set(srcMatrix);
+		target.getViewPortHandler().refresh(dstMatrix, target, true);
 	}
 }

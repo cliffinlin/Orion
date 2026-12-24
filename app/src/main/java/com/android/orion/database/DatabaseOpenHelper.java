@@ -42,7 +42,6 @@ public class DatabaseOpenHelper extends SQLiteOpenHelper {
 			return;
 		}
 
-		// 历史数据迁移已完成，升级直接重建表。
 		try {
 			db.beginTransaction();
 			db.execSQL(DatabaseContract.Stock.DELETE_TABLE);

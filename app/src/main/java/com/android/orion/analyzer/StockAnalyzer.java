@@ -117,7 +117,6 @@ public class StockAnalyzer {
 		}
 	}
 
-	// 与 EchoCalculator 共用 FourierAnalyzer 的静态状态，用实例锁串行化
 	private synchronized void analyzeMACD(String period) {
 		if (mStockDataList == null || mStockDataList.size() < StockTrend.VERTEX_SIZE) {
 			return;
@@ -191,8 +190,6 @@ public class StockAnalyzer {
 			return;
 		}
 
-		// 所有周期统一按业务键去重（月/周沿用月/周键，其余按日期+时间），
-		// 防止历史脏数据被分析后再次全量写回、反复固化重复 K 线。
 		boolean foundRepeated = false;
 		for (int i = mStockDataList.size() - 1; i > 0; i--) {
 			StockData current = mStockDataList.get(i);

@@ -157,7 +157,6 @@ public class StockDealListActivity extends ListActivity implements
 					intent.putStringArrayListExtra(Constant.EXTRA_STOCK_ID_LIST,
 							stockIDList);
 					intent.putExtra(Constant.EXTRA_SHOW_STOCK_DEAL, true);
-					// 与通知一致，强制显示 TargetTerm 图形
 					intent.putExtra(Constant.EXTRA_OPEN_TARGET_TERM, true);
 					startActivity(intent);
 					break;

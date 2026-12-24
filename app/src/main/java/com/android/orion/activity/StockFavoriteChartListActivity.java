@@ -62,7 +62,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			this::toggleFirstSwitch
 	);
 	boolean mShowStockDeal = false;
-	// 当前查看波段（来自 Stock 的 ViewTerm；TERM_NONE 时由图表回退到 TargetTerm）
 	int mViewTerm = StockTrend.TERM_NONE;
 	int mStockListIndex = 0;
 	Menu mMenu = null;
@@ -77,10 +76,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	ArrayList<StockDataChartItemSub> mStockDataChartItemSubList = null;
 	ArrayList<StockDataChart> mStockDataChartList = null;
 	ArrayMap<Integer, CombinedChart> mCombinedChartMap = new ArrayMap<>();
-	// 保存各图表缩放/平移状态，key 为「周期索引*2 + 主/副」，与列表位置解耦
 	ArrayMap<Integer, Matrix> mChartViewPortMap = new ArrayMap<>();
-	// 记录已完成视口恢复的图表：同一次后台刷新会连续多次回调 loader，
-	// 新建但尚未恢复的图表矩阵仍是初始全图，不能用来覆盖已保存的视口
 	ArrayMap<Integer, CombinedChart> mRestoredChartMap = new ArrayMap<>();
 	boolean mRestoreListScrollPending = false;
 	ChartSyncHelper mChartSyncHelper = new ChartSyncHelper();
@@ -133,8 +129,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		mSortOrder = intent.getStringExtra(Constant.EXTRA_STOCK_LIST_SORT_ORDER);
 		mShowStockDeal = intent.getBooleanExtra(Constant.EXTRA_SHOW_STOCK_DEAL, false);
 
-		// 通知只针对 TargetTerm：进入图表列表时直接切换到 TargetTerm 查看，
-		// 并同步写入 ViewTerm，使后续进入也停留在同一波段。
 		boolean openTargetTerm = intent.getBooleanExtra(Constant.EXTRA_OPEN_TARGET_TERM, false);
 		if (openTargetTerm && mStock.getTargetTerm() != StockTrend.TERM_NONE) {
 			int targetTerm = mStock.getTargetTerm();
@@ -258,7 +252,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	protected void onResume() {
 		super.onResume();
 
-		// 重新进入页面时丢弃已保存的视口，按全图显示
 		clearChartViewPort();
 		onNewIntent();
 		initListView();
@@ -332,7 +325,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			mStockDataChartItemSubList = new ArrayList<>();
 		}
 
-		// 图表对象按 PERIODS 顺序只构建一次；重复构建会让 loader id 与列表项错位。
 		if (mStockDataChartList.isEmpty()) {
 			for (int i = 0; i < Period.PERIODS.length; i++) {
 				mStockDataChartList.add(new StockDataChart(mStock, Period.PERIODS[i], mViewTerm));
@@ -472,8 +464,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 
 		try {
 			stockDataChart.clear();
-			// echo 按「当前查看波段」对应的 level 现算，需保留带顶点标志的数据副本；
-			// 数据库里的 echo 只按 TargetTerm 算过一次，不能用于其他波段。
 			ArrayList<StockData> echoSourceList = new ArrayList<>();
 			if ((cursor != null) && (cursor.getCount() > 0)) {
 				String dateString;
@@ -524,14 +514,11 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 					BarEntry histogramBarEntry = new BarEntry((float) mStockData.getMacd().getHistogram(), index);
 					stockDataChart.mHistogramEntryList.add(histogramBarEntry);
 
-					// 先用数据库里的 echo 兜底；若按查看波段重算成功会在下面替换。
 					Entry echoEntry = new Entry((float) mStockData.getMacd().getEcho(), index);
 					stockDataChart.mEchoEntryList.add(echoEntry);
 				}
 			}
 
-			// 副图 echo 与主图高亮趋势线必须处于同一波段：
-			// 按 stockDataChart 由 ViewTerm 解析出的 level 现算，避免始终显示 TargetTerm 的 echo。
 			if (!Setting.getDisplayCandle() && !echoSourceList.isEmpty()) {
 				ArrayList<Double> echoList = EchoCalculator.calculate(
 						stockDataChart.getPeriod(), echoSourceList, stockDataChart.getTargetLevel());
@@ -586,9 +573,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	}
 
 	void saveChartViewPort() {
-		// 不清空 mChartViewPortMap：restartLoader 会连续触发多次 onLoaderReset/onLoadFinished，
-		// 期间 getView 已创建新图表但 pre-draw 尚未恢复视口（矩阵仍是初始全图），
-		// 若直接清空并覆盖，就会把用户之前的缩放/平移状态冲掉。
 		for (int i = 0; i < mCombinedChartMap.size(); i++) {
 			int key = mCombinedChartMap.keyAt(i);
 			CombinedChart chart = mCombinedChartMap.valueAt(i);
@@ -603,21 +587,14 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		final Matrix viewPort = mChartViewPortMap.get(key);
 		if (viewPort == null || chart == null) {
 			if (chart != null) {
-				// 无历史视口时按全图显示，后续手势缩放/平移后的矩阵可被保存
 				mRestoredChartMap.put(key, chart);
 			}
 			return;
 		}
-		// 用 OnPreDrawListener 在图表测量完成后的第一帧绘制前同步恢复视口：
-		// 1) getView 时图表还没测量、视口边界为 0，直接 refresh 会把平移量夹成 0；
-		// 2) 若用 chart.post() 异步恢复，图表会先以默认全视图绘制一帧再跳回，
-		//    造成后台刷新时"闪一下全图"。pre-draw 时恢复可避免这一帧闪烁。
 		chart.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
 			@Override
 			public boolean onPreDraw() {
 				chart.getViewTreeObserver().removeOnPreDrawListener(this);
-				// 同一帧内可能被后续 notifyDataSetChanged 替换成更新的图表，
-				// 旧图表不再代表当前视口，避免覆盖已恢复的图表记录
 				if (mCombinedChartMap.get(key) != chart) {
 					return true;
 				}
@@ -642,8 +619,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		final View child = mListView.getChildAt(0);
 		final int top = child != null ? child.getTop() : 0;
 		mRestoreListScrollPending = true;
-		// 后台刷新触发 notifyDataSetChanged 后，在下一帧布局完成时检查列表滚动位置；
-		// 若被拉回更靠前的位置则恢复，不干预用户主动向下滚动
 		mListView.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
 			@Override
 			public boolean onPreDraw() {
@@ -660,7 +635,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 	void updateStockDataChartItemList() {
 		mStockDatabaseManager.getStockTrendMap(mStock, mStock.getStockTrendMap());
 		mStockDataChartItemList.clear();
-		// 周期列表可能变化，位置到图表的映射作废，避免同步到已不在列表里的图表
 		mCombinedChartMap.clear();
 		for (int i = 0; i < Period.PERIODS.length; i++) {
 			if (Setting.getPeriod(Period.PERIODS[i])) {
@@ -688,9 +662,7 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 		}
 
 		mStock = mStockList.get(mStockListIndex);
-		// 切换股票后数据完全不同，丢弃旧股票的缩放/平移位置
 		clearChartViewPort();
-		// 重新解析查看波段：取当前股票的 ViewTerm（TERM_NONE 时由图表回退到 TargetTerm）
 		mViewTerm = mStock.getViewTerm();
 
 		updateStockDataChartItemList();
@@ -770,8 +742,6 @@ public class StockFavoriteChartListActivity extends ListActivity implements
 			YAxis leftYAxis;
 			YAxis rightYAxis;
 
-			// 每次刷新都新建图表：保持与首次进入一致的全新视口状态，
-			// 避免复用时残留的矩阵让新数据落到可视范围外导致空白。
 			View view = LayoutInflater.from(context).inflate(mResource, null);
 			ViewHolder viewHolder = new ViewHolder();
 			viewHolder.chart = view.findViewById(R.id.chart);

@@ -353,7 +353,6 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return bulkInsert(DatabaseContract.StockData.CONTENT_URI, contentValuesArray);
 	}
 
-	// 整周期原子替换：删除旧周期与插入新数据在同一数据库事务内完成。
 	public int bulkReplaceStockData(ContentValues[] contentValuesArray) {
 		return bulkInsert(DatabaseContract.StockData.REPLACE_PERIOD_URI, contentValuesArray);
 	}
@@ -369,7 +368,6 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return delete(DatabaseContract.StockData.CONTENT_URI, DatabaseContract.SELECTION_STOCK_PERIOD(se, code, period), null);
 	}
 
-	// 清理数据源在开盘前写入的全 0 占位 K 线，避免历史图表出现零价格。
 	public int deleteInvalidStockData(String se, String code, String period) {
 		String selection = DatabaseContract.SELECTION_STOCK_PERIOD(se, code, period)
 				+ " AND (" + DatabaseContract.COLUMN_OPEN + " <= 0"
@@ -394,18 +392,6 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		return update(DatabaseContract.StockData.CONTENT_URI, contentValues, DatabaseContract.SELECTION_STOCK_PERIOD_DATE_TIME(stockData.getSE(), stockData.getCode(), stockData.getPeriod(), stockData.getDate(), stockData.getTime()), null);
 	}
 
-	/**
-	 * 合成的最新一根统一走幂等写入。
-	 *
-	 * 之前的实现是「命中则 update、否则 insert」，但 buildLatestBarFromMin5 合成的 bar
-	 * 与历史/实时接口写入的 bar 在 date/time 口径上可能不一致（例如合成 bar 用 min5 的
-	 * date、time 为空，而快照 bar 带具体时间），导致 isStockDataExist 判重落空、每次下载
-	 * 都 INSERT 一根新的当日 K 线，图表上出现多根重复且持续增长。
-	 *
-	 * 这里改为按业务键（股票 + 周期 + 日期 + 时间）先删除再插入，保证同一根始终只有一条记录，
-	 * 同时清掉历史遗留的重复行。对日/周/月这类无具体时间的周期，删除条件只到日期，
-	 * 会把该日已有的快照/历史行一并替换为最新的合成结果。
-	 */
 	public void upsertStockData(StockData stockData) {
 		if (stockData == null) {
 			return;
@@ -414,7 +400,6 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 		stockData.setCreated(now);
 		stockData.setModified(now);
 
-		// 走 UPSERT_URI，由 Provider 在同一次数据库事务内完成"先删同键 + 插入"。
 		insert(DatabaseContract.StockData.UPSERT_URI, stockData.getContentValues());
 	}
 
@@ -431,7 +416,6 @@ public class StockDatabaseManager extends DatabaseManager implements StockListen
 				stockData.setModified(Utility.getCurrentDateTimeString());
 				contentValues[i] = stockData.getContentValues();
 			}
-			// 删除旧周期与写入新数据在同一事务内完成，避免中间状态被读到。
 			bulkReplaceStockData(contentValues);
 		} catch (Exception e) {
 			e.printStackTrace();

@@ -59,7 +59,6 @@ public class StockDataChart {
 	Stock mStock;
 	String mPeriod;
 	int mTargetLevel;
-	// 缩略图点击时指定的展示波段；TERM_NONE 表示沿用股票自身持久化的 Target 波段。
 	int mViewTerm = StockTrend.TERM_NONE;
 	ArrayMap<String, StockTrend> mStockTrendMap;
 
@@ -97,14 +96,10 @@ public class StockDataChart {
 		return mPeriod;
 	}
 
-	/** 当前查看波段对应的 level，主图高亮趋势线与副图 echo 都以此为准 */
 	public int getTargetLevel() {
 		return mTargetLevel;
 	}
 
-	/**
-	 * 目标位波段：优先用缩略图传入的展示波段，未指定时沿用股票持久化的 Target 波段。
-	 */
 	private int resolveTargetLevel(Stock stock, String period, int term) {
 		if (stock == null || period == null) {
 			return StockTrend.LEVEL_NONE;

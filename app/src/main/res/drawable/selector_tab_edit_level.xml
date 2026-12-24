@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 当前编辑的档位 -->
     <item android:state_selected="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/colorPrimary" />
@@ -9,7 +8,6 @@
         </shape>
     </item>
 
-    <!-- 按下反馈 -->
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/colorItemPressed" />

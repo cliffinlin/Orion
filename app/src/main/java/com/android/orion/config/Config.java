@@ -15,7 +15,6 @@ public class Config {
 
 	public static final String MESSAGE_CHANNEL_ID = "message_channel";
 	public static final String MESSAGE_CHANNEL_NAME = "Message Channel";
-	// 换新 ID 使渠道以静音配置重建（渠道 sound/vibration 创建后不可修改）；HIGH 重要性保留横幅提醒
 	public static final String POSITION_CHANNEL_ID = "position_channel_silent";
 	public static final String POSITION_CHANNEL_NAME = "Position Alert";
 
@@ -38,7 +37,6 @@ public class Config {
 	public static final int DOWNLOAD_HISTORY_LENGTH_MIN60 = 192;
 
 	public static final int HISTORY_LENGTH_DAY = DOWNLOAD_HISTORY_LENGTH_DAY;
-	// 新浪 120 分钟线每天 2 根（11:30 / 15:00），90 分钟线每天 3 根（11:00 / 14:00 / 15:30）。
 	public static final int HISTORY_LENGTH_MIN120 = HISTORY_LENGTH_DAY * 2;
 	public static final int HISTORY_LENGTH_MIN90 = HISTORY_LENGTH_DAY * 3;
 	public static final int HISTORY_LENGTH_MIN60 = HISTORY_LENGTH_DAY * 4;

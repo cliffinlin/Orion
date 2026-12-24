@@ -100,10 +100,6 @@ public class StockNotificationManager {
 		}
 	}
 
-	/**
-	 * 仓位提示通知：每次分析完成后调用，不依赖趋势变化。
-	 * 每只股票用固定 ID 覆盖更新，只有 Target 且勾选短/中/长档的股票才有仓位建议。
-	 */
 	public void notifyPosition(Stock stock) {
 		if (stock == null || mContext == null) {
 			return;
@@ -113,7 +109,6 @@ public class StockNotificationManager {
 
 		int targetTerm = stock.getTargetTerm();
 
-		// 非 Target、未设置目标位波段或无有效仓位建议：取消该股票的残留仓位通知
 		long suggest = stock.getSuggest();
 		if (!stock.hasFlag(Stock.FLAG_TARGET) || targetTerm == StockTrend.TERM_NONE || suggest == 0) {
 			cancel(id);
@@ -138,7 +133,6 @@ public class StockNotificationManager {
 		notifyPositionBanner(id, stock.getId(), contentTitle, contentText);
 	}
 
-	/** 静音横幅式通知（弹横幅提醒，但不发声、不震动、不闪灯）；同 ID 覆盖更新不重复提醒，避免每分钟刷屏。 */
 	private void notifyPositionBanner(int id, long stockID, String contentTitle, String contentText) {
 		if (mNotificationManager == null || mContext == null) {
 			return;
@@ -147,7 +141,6 @@ public class StockNotificationManager {
 		Intent intent = new Intent();
 		intent.setClass(mContext, StockFavoriteChartListActivity.class);
 		intent.putExtra(Constant.EXTRA_STOCK_ID, stockID);
-		// 通知只针对 TargetTerm，点击进入图表列表时直接切换到 TargetTerm 查看
 		intent.putExtra(Constant.EXTRA_OPEN_TARGET_TERM, true);
 		intent.setType("vnd.android-dir/mms-sms");
 		PendingIntent pendingIntent = PendingIntent.getActivity(
@@ -172,7 +165,6 @@ public class StockNotificationManager {
 						Config.POSITION_CHANNEL_NAME,
 						NotificationManager.IMPORTANCE_HIGH
 				);
-				// 弹横幅但不发声、不震动、不闪灯
 				channel.setSound(null, null);
 				channel.enableVibration(false);
 				channel.enableLights(false);
@@ -184,7 +176,6 @@ public class StockNotificationManager {
 			notificationBuilder.setSound(null);
 		}
 
-		// setOnlyAlertOnce：同一 ID 覆盖更新时只刷新内容、不重复弹横幅；首次出现仍弹横幅，避免每分钟刷屏
 		notificationBuilder.setOnlyAlertOnce(true);
 		mNotificationManager.notify(id, notificationBuilder.build());
 	}
@@ -206,7 +197,6 @@ public class StockNotificationManager {
 		} else {
 			intent.setClass(mContext, StockFavoriteChartListActivity.class);
 			intent.putExtra(Constant.EXTRA_STOCK_ID, stockID);
-			// 通知只针对 TargetTerm，点击进入图表列表时直接切换到 TargetTerm 查看
 			intent.putExtra(Constant.EXTRA_OPEN_TARGET_TERM, true);
 		}
 		intent.setType("vnd.android-dir/mms-sms");

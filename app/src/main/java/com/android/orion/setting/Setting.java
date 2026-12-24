@@ -15,7 +15,6 @@ public class Setting {
 
 	public static final String SETTING_PREFERENCE_INIT = "SETTING_PREFERENCE_INIT";
 
-	// K 线数据源。股票基本信息/财务数据仍固定使用 SinaFinance（QQFinance 未实现这些下载）。
 	public static final String SETTING_PROVIDER = "SETTING_PROVIDER";
 	public static final String SETTING_PROVIDER_DEFAULT = SinaFinance.PROVIDER_NAME;
 
@@ -97,7 +96,6 @@ public class Setting {
 		applyProvider();
 	}
 
-	// 把持久化设置同步到运行时配置；应用启动与设置变更时都要调用。
 	public static void applyProvider() {
 		Config.klineDataProvider = getProvider();
 	}
@@ -110,7 +108,6 @@ public class Setting {
 		Preferences.putBoolean(SETTING_PERIOD_ + period.toUpperCase(), value);
 	}
 
-	// 日/周/月及所有合成分钟周期的最新一根都从 min5 合成；任一开启就必须下载 min5 原始数据。
 	public static boolean shouldDownloadPeriod(@NonNull String period) {
 		if (Period.isSynthesizedPeriod(period)) {
 			return false;

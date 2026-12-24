@@ -7,17 +7,8 @@ import com.android.orion.utility.Utility;
 
 import java.util.ArrayList;
 
-/**
- * Echo 计算器：按指定 level 的顶点序列构建脉冲信号，再用傅立叶变换重建 echo。
- *
- * <p>分析阶段（StockAnalyzer）与图表展示阶段共用这里的脉冲构建逻辑，保证两者一致。
- * 数据库里只保存了 TargetTerm 对应 level 的那一份 echo，图表按当前查看波段
- * （ViewTerm → level）展示副图时，需要按该 level 现算 echo，才能与主图高亮的
- * 趋势线处于同一波段。</p>
- */
 public final class EchoCalculator {
 
-	/** 脉冲序列与重建时使用的成分数；componentCount 为 -1 表示没有有效脉冲 */
 	public static class PulseResult {
 		public final ArrayList<Double> pulseList;
 		public final int componentCount;
@@ -31,9 +22,6 @@ public final class EchoCalculator {
 	private EchoCalculator() {
 	}
 
-	/**
-	 * 按指定 level 从顶点序列插值出脉冲信号，并返回重建所需的成分数。
-	 */
 	public static PulseResult buildPulseList(ArrayList<StockData> stockDataList, int level) {
 		ArrayList<Double> pulseList = new ArrayList<>();
 		if (stockDataList == null || stockDataList.isEmpty()) {
@@ -63,11 +51,6 @@ public final class EchoCalculator {
 		return new PulseResult(pulseList, vertexValueList.size());
 	}
 
-	/**
-	 * 计算指定 level 的 echo。
-	 * FourierAnalyzer 用静态字段保存分析结果，后台分析与图表刷新可能同时触发，
-	 * 用分析器实例作为同一把锁，保护「设置成分数 -> 变换 -> 取 echo」整个过程。
-	 */
 	public static ArrayList<Double> calculate(String period, ArrayList<StockData> stockDataList, int level) {
 		synchronized (StockAnalyzer.getInstance()) {
 			PulseResult result = buildPulseList(stockDataList, level);

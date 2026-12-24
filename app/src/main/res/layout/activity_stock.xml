@@ -448,7 +448,6 @@
 
             </LinearLayout>
 
-            <!-- 编辑 level 的档位标签页：仅切换当前编辑目标位，不影响 Target 波段 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

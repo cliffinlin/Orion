@@ -184,7 +184,6 @@ public class MainActivity extends Activity {
 			Setting.setDisplayThumbnail(Setting.SETTING_DISPLAY_THUMBNAIL_DEFAULT);
 			Setting.setDebugLog(Setting.SETTING_DEBUG_LOG_DEFAULT);
 		} else {
-			// 老用户升级时只补写新增周期的默认值，不改动已有周期的用户设置。
 			String min120Key = Setting.SETTING_PERIOD_ + Period.MIN120.toUpperCase();
 			if (!Preferences.getPreferences().contains(min120Key)) {
 				Setting.setPeriod(Period.MIN120, Setting.SETTING_PERIOD_MIN120_DEFAULT);

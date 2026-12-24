@@ -30,14 +30,9 @@ public class QQFinance extends StockDataProvider {
 
 	public static final String PROVIDER_NAME = "QQFinance";
 
-	// 实时行情（单只/多只），返回 GBK 编码文本，字段以 ~ 分隔
 	public static final String QQ_FINANCE_URL_REAL_TIME = "http://qt.gtimg.cn/q=";
-	// 简要信息（s_ 前缀）
 	public static final String QQ_FINANCE_URL_SIMPLE = "http://qt.gtimg.cn/q=s_";
-	// 历史 K 线（日/周/月），param=代码,周期,开始日期,结束日期,数量,复权类型
-	// 复权类型留空 = 不复权（qfq = 前复权，hfq = 后复权）
 	public static final String QQ_FINANCE_URL_KLINE = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?";
-	// 分钟 K 线，param=代码,周期,开始日期,结束日期,数量（该接口不涉及复权）
 	public static final String QQ_FINANCE_URL_MKLINE = "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/mkline?";
 
 	ArrayList<ContentValues> mContentValuesList = new ArrayList<>();
@@ -54,7 +49,6 @@ public class QQFinance extends StockDataProvider {
 		static final QQFinance INSTANCE = new QQFinance();
 	}
 
-	// ==================== URL 构造 ====================
 
 	public String getStockRealTimeURLString(Stock stock) {
 		if (stock == null) return "";
@@ -80,14 +74,10 @@ public class QQFinance extends StockDataProvider {
 		if (TextUtils.isEmpty(periodType)) return "";
 
 		if (Period.isMinutePeriod(period)) {
-			// 分钟线：param=代码,周期,开始日期,结束日期,数量
-			// 注意：mkline 只有 5 个字段，中间两个日期留空，即 ",," 后直接跟数量
 			String param = symbol + "," + periodType + ",," + len;
 			return QQ_FINANCE_URL_MKLINE + "param=" + param;
 		}
 
-		// 日/周/月线：param=代码,周期,开始日期,结束日期,数量,复权类型
-		// 复权类型留空 = 不复权
 		String param = symbol + "," + periodType + ",,," + len + ",";
 		return QQ_FINANCE_URL_KLINE + "param=" + param;
 	}
@@ -97,11 +87,9 @@ public class QQFinance extends StockDataProvider {
 		if (TextUtils.equals(period, Period.WEEK)) return "week";
 		if (TextUtils.equals(period, Period.MONTH)) return "month";
 		if (TextUtils.equals(period, Period.MIN5)) return "m5";
-		// m15/m30/m60/m90/m120 不再直接下载，统一由 StockDataProvider 从 5 分钟数据合成。
 		return "";
 	}
 
-	// ==================== 下载实现 ====================
 
 	@Override
 	public int downloadStockRealTime(Stock stock) {
@@ -166,7 +154,6 @@ public class QQFinance extends StockDataProvider {
 		StockData stockData = new StockData(period);
 		stockData.setSE(stock.getSE());
 		stockData.setCode(stock.getCode());
-		// 清掉之前可能被实时接口写入的全 0 占位 K 线，再由历史接口重新写回有效数据。
 		mStockDatabaseManager.deleteInvalidStockData(stock.getSE(), stock.getCode(), period);
 		mStockDatabaseManager.getStockData(stockData);
 		stockData.setName(stock.getName());
@@ -301,7 +288,6 @@ public class QQFinance extends StockDataProvider {
 							if (Period.isMinutePeriod(stockData.getPeriod())) {
 								stockData.setTime(dateTime[1]);
 							} else {
-								// 非分钟周期统一清空时间，避免沿用上一条残留时间导致同一天被当成不同 bar。
 								stockData.setTime("");
 							}
 							break;
@@ -317,7 +303,6 @@ public class QQFinance extends StockDataProvider {
 				stockData.getCandle().setClose(item.getDouble(2));
 				stockData.getCandle().setHigh(item.getDouble(3));
 				stockData.getCandle().setLow(item.getDouble(4));
-				// 历史接口偶尔会在开盘前返回当日全 0 的占位 K 线，跳过以免日线出现零价格。
 				if (stockData.getCandle().getOpen() <= 0
 						|| stockData.getCandle().getClose() <= 0
 						|| stockData.getCandle().getHigh() <= 0
@@ -332,7 +317,6 @@ public class QQFinance extends StockDataProvider {
 				if (bulkInsert) {
 					stockData.setCreated(Utility.getCurrentDateTimeString());
 					stockData.setModified(Utility.getCurrentDateTimeString());
-					// 日/周/月线也可能返回重复的日期，统一按日期时间去重，避免重复 K 线。
 					String dateTimeKey = stockData.getDateTime();
 					if (!stockDataMap.containsKey(dateTimeKey)) {
 						stockDataMap.put(dateTimeKey, new StockData(stockData));
@@ -400,21 +384,12 @@ public class QQFinance extends StockDataProvider {
 		return RESULT_NONE;
 	}
 
-	// 腾讯公开接口暂无与新浪对等的财务/分红/股本历史端点，沿用父类默认返回
 	@Override
 	public int downloadStockHSA() {
 		return RESULT_NONE;
 	}
 
-	// ==================== 响应解析 ====================
 
-	/**
-	 * 解析实时行情。腾讯返回格式：
-	 * v_sh600519="1~贵州茅台~600519~1460.00~1466.21~1466.99~..."
-	 * 字段索引：[1]名称 [2]代码 [3]当前价 [4]昨收 [5]今开
-	 * [30]时间 [31]涨跌 [32]涨跌% [33]最高 [34]最低
-	 * [36]成交量(手) [37]成交额(万元)
-	 */
 	public void handleResponseStockRealTime(Stock stock, String response) {
 		StopWatch.start();
 		if (stock == null || TextUtils.isEmpty(response)) return;
@@ -445,7 +420,6 @@ public class QQFinance extends StockDataProvider {
 				stock.setVolume(Long.parseLong(fields[36]));
 			}
 			if (!TextUtils.isEmpty(fields[37])) {
-				// 成交额单位：万元，转换为元
 				stock.setValue(Double.parseDouble(fields[37]) * 10000);
 			}
 
@@ -460,9 +434,6 @@ public class QQFinance extends StockDataProvider {
 		Log.d(stock.toLogString() + Symbol.TAB + StopWatch.getIntervalString());
 	}
 
-	/**
-	 * 解析简要信息（s_ 前缀），主要用于获取名称。
-	 */
 	public void handleResponseStockInformation(Stock stock, String response) {
 		if (stock == null || TextUtils.isEmpty(response)) return;
 
@@ -481,9 +452,6 @@ public class QQFinance extends StockDataProvider {
 		}
 	}
 
-	/**
-	 * 解析实时 K 线数据（当日）。从实时行情接口字段中取 OHLC。
-	 */
 	public void handleResponseStockDataRealTime(Stock stock, StockData stockData, String response) {
 		if (stock == null || stockData == null || TextUtils.isEmpty(response)) return;
 
@@ -494,12 +462,10 @@ public class QQFinance extends StockDataProvider {
 			String[] fields = content.split("~");
 			if (fields.length < 35) return;
 
-			// [3]当前价 [5]今开 [33]最高 [34]最低 [30]日期 [31]时间
 			double price = Double.parseDouble(fields[3]);
 			double open = Double.parseDouble(fields[5]);
 			double high = Double.parseDouble(fields[33]);
 			double low = Double.parseDouble(fields[34]);
-			// 开盘前腾讯实时接口会返回 0 值，不能用它覆盖已有的日线/分钟线。
 			if (price <= 0 || open <= 0 || high <= 0 || low <= 0) {
 				Log.d("return, invalid realtime OHLC: price=" + price
 						+ " open=" + open + " high=" + high + " low=" + low);
@@ -511,7 +477,6 @@ public class QQFinance extends StockDataProvider {
 			stockData.getCandle().setLow(low);
 
 			if (fields.length > 30 && !TextUtils.isEmpty(fields[30])) {
-				// 腾讯时间字段格式为 yyyyMMddHHmmss，取前 8 位作为日期
 				String timeStr = fields[30];
 				if (timeStr.length() >= 8) {
 					stockData.setDate(timeStr.substring(0, 4) + "-"
@@ -538,11 +503,7 @@ public class QQFinance extends StockDataProvider {
 		}
 	}
 
-	// ==================== 工具方法 ====================
 
-	/**
-	 * 从 v_xxx="..." 格式中提取引号内的内容
-	 */
 	private String extractQuotedContent(String response) {
 		if (TextUtils.isEmpty(response)) return "";
 		int start = response.indexOf('"');
